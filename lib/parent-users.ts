@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { UTM_KEYS, type Attribution } from '@/lib/attribution'
 import { getGoogleAuth } from '@/lib/google-auth'
 import type { PaidPlanId } from '@/lib/plans'
 
@@ -157,8 +158,14 @@ export async function saveCheckoutIntent(intent: {
   plan: PaidPlanId
   period: BillingPeriod
   studentName?: string
+  attribution?: Attribution
 }): Promise<boolean> {
   const now = new Date().toISOString()
+  const campaignFields: FirestoreFields = {}
+  for (const key of UTM_KEYS) {
+    const value = intent.attribution?.[key]
+    if (value) campaignFields[key] = { stringValue: value }
+  }
   try {
     const existing = await getParentRecord(intent.parentEmail)
     const active = existing !== 'error' && isPlanActive(existing)
@@ -185,6 +192,7 @@ export async function saveCheckoutIntent(intent: {
         period: { stringValue: intent.period },
         status: { stringValue: 'pending_payment' },
         created_at: { timestampValue: now },
+        ...campaignFields,
       }),
     ])
     return userSaved && intentSaved

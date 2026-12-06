@@ -13,7 +13,8 @@ import { readParentSession, readTrialSession } from '@/lib/parent-session'
 import { lightenHistory } from '@/components/app/compress-image'
 import { classifyMessage, type MessageKind } from '@/lib/exercise-classifier'
 import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_LIFETIME_TASKS, TASK_IDLE_RESET_HOURS } from '@/lib/plans'
-import { recordAnonymousTrial } from '@/lib/trial-users'
+import { sanitizeAttribution, toEntryMode } from '@/lib/attribution'
+import { recordAnonymousTrial, recordFunnelEvent } from '@/lib/trial-users'
 import { buildTrialCompleteEmail, sendReportEmail } from '@/lib/email-reports'
 import { getCurrentSubscription } from '@/lib/subscription'
 import { TASK_COMPLETE_MARKER, type TutorMetadata, type TutorStudentState } from '@/lib/tutor-types'
@@ -29,6 +30,8 @@ type TutorBody = {
   student?: Partial<TutorStudentState>
   /** The student tapped "Ya terminé este ejercicio / Nuevo tema". */
   finishTask?: boolean
+  attribution?: unknown
+  entryMode?: unknown
 }
 
 const FINISH_TASK_INSTRUCTION = `
@@ -149,7 +152,20 @@ function emailGateReply() {
 }
 
 export async function POST(req: Request) {
-  const { messages = [], grade, student: state, finishTask = false }: TutorBody = await req.json().catch(() => ({}))
+  const {
+    messages = [],
+    grade,
+    student: state,
+    finishTask = false,
+    attribution: rawAttribution,
+    entryMode: rawEntryMode,
+  }: TutorBody = await req.json().catch(() => ({}))
+  const attribution = sanitizeAttribution(rawAttribution)
+  if (!attribution.grade && typeof grade === 'string') {
+    Object.assign(attribution, sanitizeAttribution({ grade }))
+  }
+  const entryMode = toEntryMode(rawEntryMode) ?? attribution.entry_mode ?? 'real_task'
+  const userAgent = req.headers.get('user-agent')
 
   const name = typeof state?.name === 'string' ? state.name.trim().slice(0, 60) : ''
   let tasksUsed = Number.isFinite(state?.tasksUsed) ? Math.max(0, Math.floor(Number(state?.tasksUsed))) : 0
@@ -206,8 +222,7 @@ export async function POST(req: Request) {
   let currentTask = currentExercise
   if (kind === 'new') {
     if (tasksUsed === 0 && !emailOnFile) {
-      const userAgent = req.headers.get('user-agent')
-      after(() => recordAnonymousTrial({ hasImage, userAgent }))
+      after(() => recordAnonymousTrial({ hasImage, userAgent, attribution, entryMode }))
     }
     tasksUsed += 1
     currentTask = classifierInput.slice(0, MAX_EXERCISE_CHARS)
@@ -232,8 +247,20 @@ export async function POST(req: Request) {
 
   // Demo mode: no API key configured yet. Return a simulated Socratic response
   // so the interface remains fully testable in Preview.
+  const recordTaskCompleted = () =>
+    recordFunnelEvent({
+      event: 'task_completed',
+      taskNumber: tasksUsed,
+      hasImage,
+      userAgent,
+      attribution,
+      entryMode,
+      hasParentEmail: Boolean(emailOnFile),
+    })
+
   if (!apiKey) {
     if (closingTask) {
+      if (!subscribed) after(recordTaskCompleted)
       return streamStatic(
         `¡Muy buen trabajo con este ejercicio! Cuando quieras, tráeme el siguiente.\n${TASK_COMPLETE_MARKER}`,
         metadata,
@@ -258,6 +285,14 @@ export async function POST(req: Request) {
     onFinish: ({ text }) => resolveReply(text),
     onError: () => resolveReply(''),
   })
+
+  // One `task_completed` per exercise: the tutor writes the closing marker only once per task.
+  if (!subscribed) {
+    after(async () => {
+      const text = await Promise.race([reply, new Promise<string>((r) => setTimeout(() => r(''), 120_000))])
+      if (text.includes(TASK_COMPLETE_MARKER)) await recordTaskCompleted()
+    })
+  }
 
   // Finishing the last courtesy task sends the parent the progress report.
   if (!subscribed && emailOnFile && tasksUsed >= FREE_LIFETIME_TASKS) {

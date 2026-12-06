@@ -8,6 +8,7 @@ import { TrialEmailGate } from '@/components/web/trial-email-gate'
 import { takePendingQuestion } from '@/lib/pending-question'
 import { Camera, Check, Info, Loader2, SendHorizontal, X } from 'lucide-react'
 import { ChatQuickActions } from '@/components/web/chat-quick-actions'
+import { DemoLink } from '@/components/web/demo-link'
 import { BrandIdentity } from '@/components/brand-identity'
 
 const GUIDE_PATH = '/app/como-funciona'
@@ -22,6 +23,8 @@ import {
 } from '@/components/web/subscription-status'
 import { useSubscription } from '@/lib/use-subscription'
 import { compressImage } from '@/components/app/compress-image'
+import { readAttribution } from '@/lib/attribution'
+import { trackPaywallViewed } from '@/lib/funnel-client'
 import { readLocalStudent, updateLocalStudent } from '@/lib/local-student'
 import { ANONYMOUS_FREE_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
 import {
@@ -76,7 +79,9 @@ export function TutorChat({
         prepareSendMessagesRequest: ({ messages, body }) => {
           const stored = readLocalStudent()
           const student: TutorStudentState = stored ?? { name, tasksUsed: initialTasksUsed }
-          return { body: { ...body, messages, student } }
+          const attribution = readAttribution()
+          const entryMode = attribution.entry_mode ?? 'real_task'
+          return { body: { ...body, messages, student, attribution, entryMode } }
         },
       }),
   )
@@ -134,6 +139,10 @@ export function TutorChat({
     (lastMeta?.needsEmail === true || (lastHasMarker && tasksUsed >= ANONYMOUS_FREE_TASKS))
   const inputLocked = locked || emailGate
   const meterUsed = anonymous && !emailGate && !locked ? 0 : tasksCompleted
+
+  useEffect(() => {
+    if (showPaywall) trackPaywallViewed(tasksUsed)
+  }, [showPaywall, tasksUsed])
 
   const sendPendingQuestion = useEffectEvent(() => {
     if (locked) return
@@ -248,6 +257,12 @@ export function TutorChat({
               llegues tú a la respuesta. Cada ejercicio completo cuenta como 1 tarea, sin importar cuántos mensajes
               uses.
             </p>
+            {anonymous ? (
+              <p className="flex flex-wrap items-center gap-x-1 text-sm text-slate-600">
+                ¿No tienes la libreta a la mano?
+                <DemoLink className="inline-flex items-center gap-1 font-semibold text-[#128C7E] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]" />
+              </p>
+            ) : null}
           </div>
         ) : null}
         {messages.length === 0 && anonymous && !emailGate && showFreeTrial ? <EmailLogin /> : null}

@@ -20,6 +20,7 @@ type PaywallOption = {
   name: string
   price: string
   detail: string
+  bestFor: string
   featured?: boolean
 }
 
@@ -30,6 +31,7 @@ const OPTIONS: PaywallOption[] = [
     name: 'Plan Estándar Mensual',
     price: `$${STANDARD_PRICE_MXN} MXN/mes`,
     detail: `Hasta ${STANDARD_MONTHLY_TASKS} tareas al mes y reporte semanal para padres por correo electrónico.`,
+    bestFor: 'Ideal si hay tarea casi todos los días.',
     featured: true,
   },
   {
@@ -38,6 +40,7 @@ const OPTIONS: PaywallOption[] = [
     name: 'Plan Estándar Trimestral',
     price: `$${STANDARD_QUARTERLY_PRICE_MXN} MXN/trimestre`,
     detail: `Los mismos beneficios del Plan Estándar, cubiertos por tres meses en un solo pago.`,
+    bestFor: 'Ideal para todo el ciclo y pagar una sola vez.',
   },
   {
     plan: 'family',
@@ -45,6 +48,7 @@ const OPTIONS: PaywallOption[] = [
     name: 'Plan Familiar',
     price: `$${FAMILY_PRICE_MXN} MXN/mes`,
     detail: `Tareas ilimitadas para hasta ${FAMILY_MAX_USERS} usuarios y reporte semanal por correo electrónico.`,
+    bestFor: 'Ideal si hay dos o más hijos en casa.',
   },
 ]
 
@@ -82,7 +86,9 @@ export function ChatPaywall({ firstName }: { firstName: string }) {
               <h3 className="font-display text-base font-bold text-slate-900">{option.name}</h3>
               <span className="text-sm font-semibold text-slate-700">{option.price}</span>
             </div>
-            <p className="text-sm leading-relaxed text-pretty text-slate-600">{option.detail}</p>
+            <p className="text-sm leading-relaxed text-pretty text-slate-600">
+              <span className="font-semibold text-slate-800">{option.bestFor}</span> {option.detail}
+            </p>
             <CheckoutButton
               plan={option.plan}
               defaultPeriod={option.period}

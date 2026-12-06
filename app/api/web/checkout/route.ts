@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sanitizeAttribution } from '@/lib/attribution'
 import {
   MERCADOPAGO_FAMILY_URL,
   MERCADOPAGO_STANDARD_QUARTERLY_URL,
@@ -11,6 +12,7 @@ const bodySchema = z.object({
   period: z.enum(['monthly', 'quarterly']).default('monthly'),
   parentEmail: z.string().trim().toLowerCase().max(254).email(),
   studentName: z.string().trim().max(60).optional(),
+  attribution: z.unknown().optional(),
 })
 
 const CHECKOUT_URLS = {
@@ -41,6 +43,7 @@ export async function POST(req: Request) {
     plan: parsed.data.plan,
     period: parsed.data.period,
     studentName: parsed.data.studentName || undefined,
+    attribution: sanitizeAttribution(parsed.data.attribution),
   })
   if (!saved) {
     // Never block a sale on a storage outage: the Mercado Pago webhook still receives the

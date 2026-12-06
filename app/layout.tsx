@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { AttributionCapture } from '@/components/attribution-capture'
 import { MetaPixel } from '@/components/meta-pixel'
 import './globals.css'
 
@@ -37,6 +38,7 @@ export default function RootLayout({
       <body className="font-body antialiased">
         {children}
         <MetaPixel />
+        <AttributionCapture />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
