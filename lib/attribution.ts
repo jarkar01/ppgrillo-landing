@@ -95,6 +95,28 @@ export function captureAttributionFromUrl() {
   writeStored({ ...sanitizeAttribution({ ...base, ...fromUrl }), captured_at: Date.now() })
 }
 
+/**
+ * Remembers how the visitor first entered (guided demo or a real task). First touch wins, so a
+ * family that tried the demo and then a real task stays attributed to `demo_guided`.
+ */
+export function rememberEntryMode(mode: EntryMode) {
+  if (typeof window === 'undefined') return
+  const stored = readStored()
+  if (stored?.entry_mode) return
+  writeStored({ ...(stored ?? {}), entry_mode: mode, captured_at: stored?.captured_at ?? Date.now() })
+}
+
+/** Link to the chat carrying the saved campaign UTMs, so a later visit keeps its attribution. */
+export function buildReturnLink(path = '/app'): string {
+  const url = new URL(path, window.location.origin)
+  const attribution = readAttribution()
+  for (const key of UTM_KEYS) {
+    const value = attribution[key]
+    if (value) url.searchParams.set(key, value)
+  }
+  return url.toString()
+}
+
 /** The attribution saved on this device, or an empty object. */
 export function readAttribution(): Attribution {
   if (typeof window === 'undefined') return {}

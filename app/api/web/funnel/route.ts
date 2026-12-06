@@ -6,7 +6,7 @@ import { recordFunnelEvent } from '@/lib/trial-users'
 
 /** Only client-observable events are accepted here; the tutor route records the rest server-side. */
 const bodySchema = z.object({
-  event: z.literal('paywall_viewed'),
+  event: z.enum(['paywall_viewed', 'demo_clicked', 'real_task_started', 'save_link_clicked']),
   taskNumber: z.number().int().min(0).max(100),
   attribution: z.unknown().optional(),
   entryMode: z.unknown().optional(),

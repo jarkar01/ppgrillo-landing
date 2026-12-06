@@ -29,7 +29,13 @@ export async function saveTrialEmail(email: string, studentName?: string): Promi
   return updateParentRecord(email, fields)
 }
 
-export type FunnelEventName = 'first_message' | 'task_completed' | 'paywall_viewed'
+export type FunnelEventName =
+  | 'demo_clicked'
+  | 'real_task_started'
+  | 'first_message'
+  | 'task_completed'
+  | 'save_link_clicked'
+  | 'paywall_viewed'
 
 export type FunnelEvent = {
   event: FunnelEventName

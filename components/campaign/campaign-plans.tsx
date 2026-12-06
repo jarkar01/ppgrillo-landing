@@ -15,6 +15,7 @@ type Plan = {
   name: string
   price: string
   period: string
+  bestFor: string
   features: string[]
   cta: string
   featured?: boolean
@@ -26,6 +27,7 @@ const PLANS: Plan[] = [
     name: 'Versión Gratuita',
     price: '$0',
     period: 'MXN',
+    bestFor: 'Para conocer el método con tareas reales antes de decidir.',
     features: [
       `${FREE_LIFETIME_TASKS} tareas de cortesía de por vida`,
       '2 tareas sin registro; la tercera con el correo de mamá o papá',
@@ -38,6 +40,7 @@ const PLANS: Plan[] = [
     name: 'Plan Estándar',
     price: `$${STANDARD_PRICE_MXN}`,
     period: 'MXN / mes',
+    bestFor: 'Ideal si hay tarea casi todos los días con un solo hijo.',
     featured: true,
     features: [
       `${STANDARD_MONTHLY_TASKS} tareas e investigaciones al mes`,
@@ -51,6 +54,7 @@ const PLANS: Plan[] = [
     name: 'Plan Familiar',
     price: `$${FAMILY_PRICE_MXN}`,
     period: 'MXN / mes',
+    bestFor: 'Ideal si hay dos o más hijos o mucha tarea cada semana.',
     features: [
       'Consultas ilimitadas',
       `Hasta ${FAMILY_MAX_USERS} usuarios en una misma cuenta familiar`,
@@ -83,6 +87,7 @@ export function PlanCards({ includeFree = true }: { includeFree?: boolean }) {
               <span className="font-display text-3xl font-extrabold text-slate-900">{plan.price}</span>
               <span className="text-sm font-medium text-slate-500">{plan.period}</span>
             </p>
+            <p className="text-sm leading-relaxed text-pretty text-slate-600">{plan.bestFor}</p>
           </div>
 
           <ul className="flex flex-1 flex-col gap-2.5">

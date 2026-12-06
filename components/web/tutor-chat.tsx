@@ -8,6 +8,7 @@ import { TrialEmailGate } from '@/components/web/trial-email-gate'
 import { takePendingQuestion } from '@/lib/pending-question'
 import { Camera, Check, Info, Loader2, SendHorizontal, X } from 'lucide-react'
 import { ChatQuickActions } from '@/components/web/chat-quick-actions'
+import { DemoLink } from '@/components/web/demo-link'
 import { BrandIdentity } from '@/components/brand-identity'
 
 const GUIDE_PATH = '/app/como-funciona'
@@ -256,6 +257,12 @@ export function TutorChat({
               llegues tú a la respuesta. Cada ejercicio completo cuenta como 1 tarea, sin importar cuántos mensajes
               uses.
             </p>
+            {anonymous ? (
+              <p className="flex flex-wrap items-center gap-x-1 text-sm text-slate-600">
+                ¿No tienes la libreta a la mano?
+                <DemoLink className="inline-flex items-center gap-1 font-semibold text-[#128C7E] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]" />
+              </p>
+            ) : null}
           </div>
         ) : null}
         {messages.length === 0 && anonymous && !emailGate && showFreeTrial ? <EmailLogin /> : null}

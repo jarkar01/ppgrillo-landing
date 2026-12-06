@@ -7,6 +7,8 @@ import {
 } from "@/components/campaign/animated-chat";
 import { CampaignPlans } from "@/components/campaign/campaign-plans";
 import { StartFreeButton } from "@/components/web/start-free";
+import { DemoLink } from "@/components/web/demo-link";
+import { SaveLinkButton } from "@/components/web/save-link-button";
 
 export type { ChatMessage };
 
@@ -74,6 +76,11 @@ export function CampaignLanding({
           <p className="text-sm font-medium text-pretty text-slate-500">
             {ctaNote}
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-1">
+            <DemoLink />
+            <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
+            <SaveLinkButton />
+          </div>
         </div>
 
         {isAnchor ? (
