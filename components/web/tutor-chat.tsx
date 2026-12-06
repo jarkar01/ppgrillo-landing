@@ -22,6 +22,8 @@ import {
 } from '@/components/web/subscription-status'
 import { useSubscription } from '@/lib/use-subscription'
 import { compressImage } from '@/components/app/compress-image'
+import { readAttribution } from '@/lib/attribution'
+import { trackPaywallViewed } from '@/lib/funnel-client'
 import { readLocalStudent, updateLocalStudent } from '@/lib/local-student'
 import { ANONYMOUS_FREE_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
 import {
@@ -76,7 +78,9 @@ export function TutorChat({
         prepareSendMessagesRequest: ({ messages, body }) => {
           const stored = readLocalStudent()
           const student: TutorStudentState = stored ?? { name, tasksUsed: initialTasksUsed }
-          return { body: { ...body, messages, student } }
+          const attribution = readAttribution()
+          const entryMode = attribution.entry_mode ?? 'real_task'
+          return { body: { ...body, messages, student, attribution, entryMode } }
         },
       }),
   )
@@ -134,6 +138,10 @@ export function TutorChat({
     (lastMeta?.needsEmail === true || (lastHasMarker && tasksUsed >= ANONYMOUS_FREE_TASKS))
   const inputLocked = locked || emailGate
   const meterUsed = anonymous && !emailGate && !locked ? 0 : tasksCompleted
+
+  useEffect(() => {
+    if (showPaywall) trackPaywallViewed(tasksUsed)
+  }, [showPaywall, tasksUsed])
 
   const sendPendingQuestion = useEffectEvent(() => {
     if (locked) return
