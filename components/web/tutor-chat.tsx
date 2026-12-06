@@ -26,7 +26,7 @@ import { compressImage } from '@/components/app/compress-image'
 import { readAttribution } from '@/lib/attribution'
 import { trackPaywallViewed } from '@/lib/funnel-client'
 import { readLocalStudent, updateLocalStudent } from '@/lib/local-student'
-import { ANONYMOUS_FREE_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
+import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
 import {
   TASK_COMPLETE_MARKER,
   stripTaskMarker,
@@ -34,17 +34,35 @@ import {
   type TutorStudentState,
 } from '@/lib/tutor-types'
 
-function TaskMeter({ used }: { used: number }) {
+function TaskMeter({ used, anonymous }: { used: number; anonymous: boolean }) {
   const left = Math.max(0, FREE_LIFETIME_TASKS - used)
+  const anonymousLeft = Math.max(0, ANONYMOUS_FREE_TASKS - used)
+  const label = anonymous
+    ? `${anonymousLeft} ${anonymousLeft === 1 ? 'tarea gratis' : 'tareas gratis'} sin registro y ${EMAIL_UNLOCK_TASKS} extra al registrar el correo de mamá o papá`
+    : `Te quedan ${left} de ${FREE_LIFETIME_TASKS} tareas gratis`
   return (
-    <div className="flex items-center gap-2" aria-label={`Te quedan ${left} de ${FREE_LIFETIME_TASKS} tareas gratis`}>
+    <div className="flex items-center gap-2" role="status" aria-label={label}>
       <div className="flex gap-1" aria-hidden="true">
-        {Array.from({ length: FREE_LIFETIME_TASKS }, (_, i) => (
-          <span key={i} className={`h-2 w-5 rounded-full ${i < used ? 'bg-slate-200' : 'bg-[#25D366]'}`} />
-        ))}
+        {Array.from({ length: FREE_LIFETIME_TASKS }, (_, i) => {
+          const pendingEmail = anonymous && i >= ANONYMOUS_FREE_TASKS
+          const style = pendingEmail
+            ? 'border border-dashed border-[#25D366] bg-emerald-50'
+            : i < used
+              ? 'bg-slate-200'
+              : 'bg-[#25D366]'
+          return <span key={i} className={`h-2 w-5 rounded-full ${style}`} />
+        })}
       </div>
-      <span className="text-xs font-semibold text-slate-600">
-        {left} {left === 1 ? 'tarea gratis' : 'tareas gratis'}
+      <span className="text-xs font-semibold text-slate-600" aria-hidden="true">
+        {anonymous ? (
+          <>
+            {anonymousLeft} sin registro <span className="font-normal text-slate-500">· +{EMAIL_UNLOCK_TASKS} con correo</span>
+          </>
+        ) : (
+          <>
+            {left} {left === 1 ? 'tarea gratis' : 'tareas gratis'}
+          </>
+        )}
       </span>
     </div>
   )
@@ -206,7 +224,7 @@ export function TutorChat({
           {subscribed || paidDevice ? (
             <PlanBadge plan={plan ?? subscription.paidPlan} />
           ) : showFreeTrial ? (
-            <TaskMeter used={meterUsed} />
+            <TaskMeter used={meterUsed} anonymous={anonymous} />
           ) : null}
         </div>
         <div className="flex items-center">
@@ -248,8 +266,8 @@ export function TutorChat({
             <p className="font-display text-lg font-bold text-balance text-slate-900">
               {anonymous && tasksUsed < ANONYMOUS_FREE_TASKS
                 ? ANONYMOUS_FREE_TASKS - tasksUsed === 1
-                  ? '¡Hola! Te queda 1 tarea gratis sin registro.'
-                  : `¡Hola! Prueba ${ANONYMOUS_FREE_TASKS - tasksUsed} tareas gratis ahora, sin registro.`
+                  ? '¡Hola! Te queda 1 tarea gratis sin registro y la 3.ª con el correo de mamá o papá (para recibir también el reporte de avance).'
+                  : '¡Hola! Tienes 3 tareas gratis: 2 sin registro ahora y la 3.ª con el correo de mamá o papá (para recibir también el reporte de avance).'
                 : `${hello} Tienes ${Math.max(0, FREE_LIFETIME_TASKS - tasksCompleted)} tareas de cortesía.`}
             </p>
             <p className="text-sm leading-relaxed text-pretty text-slate-700">
