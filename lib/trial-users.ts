@@ -36,6 +36,7 @@ export type FunnelEventName =
   | 'task_completed'
   | 'save_link_clicked'
   | 'paywall_viewed'
+  | 'live_avatar_opened'
 
 export type FunnelEvent = {
   event: FunnelEventName
