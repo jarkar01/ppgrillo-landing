@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { TrialEmailGate } from '@/components/web/trial-email-gate'
 import { takePendingQuestion } from '@/lib/pending-question'
-import { Camera, Check, Info, Loader2, SendHorizontal, X } from 'lucide-react'
+import { AudioLines, Camera, Check, Info, Loader2, SendHorizontal, X } from 'lucide-react'
+import { PpGrilloLiveAvatarModal } from '@/components/web/live-avatar/ppgrillo-live-avatar-modal'
 import { ChatQuickActions } from '@/components/web/chat-quick-actions'
 import { DemoLink } from '@/components/web/demo-link'
 import { BrandIdentity } from '@/components/brand-identity'
@@ -24,7 +25,7 @@ import {
 import { useSubscription } from '@/lib/use-subscription'
 import { compressImage } from '@/components/app/compress-image'
 import { readAttribution } from '@/lib/attribution'
-import { trackPaywallViewed } from '@/lib/funnel-client'
+import { trackLiveAvatarOpened, trackPaywallViewed } from '@/lib/funnel-client'
 import { readLocalStudent, updateLocalStudent } from '@/lib/local-student'
 import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
 import {
@@ -89,6 +90,7 @@ export function TutorChat({
   const [input, setInput] = useState('')
   const [image, setImage] = useState<FileUIPart | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
+  const [liveAvatarOpen, setLiveAvatarOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [transport] = useState(
     () =>
@@ -181,6 +183,11 @@ export function TutorChat({
     setImage(null)
   }
 
+  function openLiveAvatar() {
+    setLiveAvatarOpen(true)
+    trackLiveAvatarOpened()
+  }
+
   function finishExercise() {
     if (busy || inputLocked || !taskInProgress) return
     sendMessage({ text: 'Ya terminé este ejercicio.' }, { body: { finishTask: true } })
@@ -227,7 +234,19 @@ export function TutorChat({
             <TaskMeter used={meterUsed} anonymous={anonymous} />
           ) : null}
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openLiveAvatar}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-emerald-50 hover:text-[#128C7E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+          >
+            <AudioLines className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Modo en vivo</span>
+            <span className="sr-only sm:hidden">Modo en vivo</span>
+            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#128C7E] uppercase">
+              Beta
+            </span>
+          </button>
           <Link
             href={METODO_PATH}
             className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-slate-200 px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#25D366] hover:text-[#128C7E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
@@ -417,6 +436,7 @@ export function TutorChat({
         </div>
       </form>
       <ChatQuickActions />
+      <PpGrilloLiveAvatarModal open={liveAvatarOpen} onClose={() => setLiveAvatarOpen(false)} />
     </div>
   )
 }

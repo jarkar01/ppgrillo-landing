@@ -1,7 +1,12 @@
 import { readAttribution, rememberEntryMode, type EntryMode } from '@/lib/attribution'
 import { readLocalStudent } from '@/lib/local-student'
 
-export type ClientFunnelEvent = 'paywall_viewed' | 'demo_clicked' | 'real_task_started' | 'save_link_clicked'
+export type ClientFunnelEvent =
+  | 'paywall_viewed'
+  | 'demo_clicked'
+  | 'real_task_started'
+  | 'save_link_clicked'
+  | 'live_avatar_opened'
 
 const PAYWALL_SEEN_KEY = 'ppgrillo:paywall-viewed'
 const SESSION_EVENTS_KEY = 'ppgrillo:funnel-session'
@@ -61,4 +66,9 @@ export function trackRealTaskStarted() {
 /** A parent or teacher saved the link to open it later at homework time. */
 export function trackSaveLinkClicked() {
   if (firstInSession('save_link_clicked')) send('save_link_clicked', currentTaskNumber())
+}
+
+/** The student opened the live avatar (beta). Complementary to the task funnel; it never counts a task. */
+export function trackLiveAvatarOpened() {
+  if (firstInSession('live_avatar_opened')) send('live_avatar_opened', currentTaskNumber())
 }
