@@ -6,6 +6,11 @@ import { Modal } from '@/components/web/modal'
 import { PpGrilloAvatar } from '@/components/web/live-avatar/ppgrillo-avatar'
 import { startLocalDemoSession } from '@/components/web/live-avatar/local-demo-session'
 import {
+  LiveBridgeError,
+  describeLiveBridgeFailure,
+  type LiveBridgeFailure,
+} from '@/components/web/live-avatar/live-bridge-error'
+import {
   LIVE_AVATAR_STATES,
   LIVE_LANGUAGE_CODES,
   type LiveAvatarState,
@@ -135,6 +140,7 @@ function LiveAvatarBody({
   const [mode, setMode] = useState<Mode>('demo')
   const [microphone, setMicrophone] = useState(true)
   const [draft, setDraft] = useState('')
+  const [fallbackReason, setFallbackReason] = useState<LiveBridgeFailure | null>(null)
   const session = useRef<ActiveSession | null>(null)
   const photoInput = useRef<HTMLInputElement>(null)
 
@@ -200,6 +206,7 @@ function LiveAvatarBody({
     session.current = current
     setPhase('connecting')
     setCaption(null)
+    setFallbackReason(null)
 
     if (onConnectLiveBackend) {
       try {
@@ -213,6 +220,7 @@ function LiveAvatarBody({
       } catch (error) {
         if (current.controller.signal.aborted) return
         console.warn('[live-avatar] Cloud Run bridge unavailable, using local demo:', error)
+        setFallbackReason(error instanceof LiveBridgeError ? error.failure : { kind: 'unreachable' })
       }
     }
     await startDemo(current)
@@ -288,6 +296,12 @@ function LiveAvatarBody({
           ))}
         </div>
       </div>
+
+      {fallbackReason && !cloud && phase !== 'connecting' ? (
+        <p className="-mt-3 text-xs leading-relaxed text-slate-500">
+          {describeLiveBridgeFailure(fallbackReason, language)}
+        </p>
+      ) : null}
 
       <div className="flex flex-col items-center gap-2 rounded-3xl bg-emerald-50/70 px-4 pt-4 pb-5">
         <PpGrilloAvatar state={avatarState} mouthLevel={mouthLevel} className="h-44 w-44 sm:h-52 sm:w-52" />

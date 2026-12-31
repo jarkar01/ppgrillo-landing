@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { PpGrilloLiveAvatarModal } from '@/components/web/live-avatar/ppgrillo-live-avatar-modal'
+import { liveBackendConnector } from '@/components/web/live-avatar/live-bridge-connector'
 
 const SHOW_LAUNCHER =
   process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
@@ -21,7 +22,7 @@ export function LiveDemoPreviewLauncher() {
         <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
         Probar PpGrillo en vivo (demo)
       </button>
-      <PpGrilloLiveAvatarModal open={open} onClose={() => setOpen(false)} />
+      <PpGrilloLiveAvatarModal open={open} onClose={() => setOpen(false)} onConnectLiveBackend={liveBackendConnector} />
     </>
   )
 }
