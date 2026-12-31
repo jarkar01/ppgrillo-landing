@@ -21,9 +21,22 @@ export type LiveBackendBridge = {
   setMouthLevel: (level: number | null) => void
   /** Aborted when the student ends the session, switches language, or closes the modal. */
   signal: AbortSignal
+  /** Call when the backend drops mid-session; the modal falls back to the local demo. */
+  onDisconnect: () => void
+  /** Optional tutor caption (transcript of what PpGrillo is saying). */
+  setCaption: (text: string | null) => void
 }
 
-/** Return a cleanup function to close the socket and release the microphone. */
+/** Live session controls returned by a connector (WebSocket bridge or the local demo). */
+export type LiveSessionHandle = {
+  close: () => void
+  /** Whether the microphone is streaming. When false, the student can still type or send a photo. */
+  microphone: boolean
+  sendImage: (image: Blob) => void | Promise<void>
+  sendText: (text: string) => void
+}
+
+/** Return a session handle, or a cleanup function, to close the socket and release the microphone. */
 export type LiveBackendConnector = (
   bridge: LiveBackendBridge,
-) => void | (() => void) | Promise<void | (() => void)>
+) => void | (() => void) | LiveSessionHandle | Promise<void | (() => void) | LiveSessionHandle>
