@@ -1,6 +1,7 @@
 import { BrandFonts } from '@/components/brand-fonts'
 import { CampaignLanding } from '@/components/campaign/campaign-landing'
 import { PARENT_SOCRATIC_DIALOGUE } from '@/lib/socratic-dialogue'
+import { LiveDemoPreviewLauncher } from '@/components/web/live-avatar/live-demo-preview-launcher'
 
 export default function Page() {
   return (
@@ -14,6 +15,7 @@ export default function Page() {
           footerLabel="Conoce la metodología y el servicio"
           compact
         />
+        <LiveDemoPreviewLauncher />
       </main>
     </BrandFonts>
   )
