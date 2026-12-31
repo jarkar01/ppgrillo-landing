@@ -69,6 +69,17 @@ function openSocket(url: string, signal: AbortSignal) {
   })
 }
 
+/** Fetches a short-lived signed token and appends it as `?token=`; throws so the modal falls back to the demo. */
+async function withBridgeToken(url: string, signal: AbortSignal) {
+  const response = await fetch('/api/live/token', { method: 'POST', cache: 'no-store', signal })
+  if (!response.ok) throw new Error(`Live bridge token unavailable (${response.status})`)
+  const { token } = (await response.json()) as { token?: unknown }
+  if (typeof token !== 'string' || !token) throw new Error('Live bridge token missing')
+  const signedUrl = new URL(url)
+  signedUrl.searchParams.set('token', token)
+  return signedUrl.toString()
+}
+
 function parseMessage(raw: unknown): BridgeMessage | null {
   if (typeof raw !== 'string') return null
   try {
@@ -94,7 +105,7 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
 
     let socket: WebSocket
     try {
-      socket = await openSocket(url, bridge.signal)
+      socket = await openSocket(await withBridgeToken(url, bridge.signal), bridge.signal)
     } catch (error) {
       player.close()
       throw error
