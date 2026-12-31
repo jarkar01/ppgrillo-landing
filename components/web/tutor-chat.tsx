@@ -8,6 +8,7 @@ import { TrialEmailGate } from '@/components/web/trial-email-gate'
 import { takePendingQuestion } from '@/lib/pending-question'
 import { AudioLines, Camera, Check, Info, Loader2, SendHorizontal, X } from 'lucide-react'
 import { PpGrilloLiveAvatarModal } from '@/components/web/live-avatar/ppgrillo-live-avatar-modal'
+import { liveBackendConnector } from '@/components/web/live-avatar/live-bridge-connector'
 import { ChatQuickActions } from '@/components/web/chat-quick-actions'
 import { DemoLink } from '@/components/web/demo-link'
 import { BrandIdentity } from '@/components/brand-identity'
@@ -436,7 +437,11 @@ export function TutorChat({
         </div>
       </form>
       <ChatQuickActions />
-      <PpGrilloLiveAvatarModal open={liveAvatarOpen} onClose={() => setLiveAvatarOpen(false)} />
+      <PpGrilloLiveAvatarModal
+        open={liveAvatarOpen}
+        onClose={() => setLiveAvatarOpen(false)}
+        onConnectLiveBackend={liveBackendConnector}
+      />
     </div>
   )
 }
