@@ -177,6 +177,21 @@ export function stopAllLiveAudio() {
   cancelBrowserSpeech()
 }
 
+/**
+ * Stops all voices, the level meter loop, and tears down the AnalyserNode and its AudioContext.
+ * The next player acquisition builds a fresh output graph.
+ */
+export function releaseLiveAudioOutput() {
+  cancelBrowserSpeech()
+  const output = sharedOutput
+  if (!output) return
+  sharedOutput = null
+  clearQueue(output)
+  output.owner = null
+  output.analyser.disconnect()
+  void output.context.close().catch(() => undefined)
+}
+
 /** While the Cloud Run socket is open, browser text-to-speech stays off so Gemini is the only voice. */
 export function setCloudVoiceActive(active: boolean) {
   cloudVoiceActive = active
