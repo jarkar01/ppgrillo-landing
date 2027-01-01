@@ -1,6 +1,7 @@
 'use client'
 
 import { LIVE_BRIDGE_CONNECT_TIMEOUT_MS, LIVE_BRIDGE_URL, isLiveBridgeUrl } from '@/lib/live-bridge-config'
+import { LiveBridgeError, type LiveBridgeFailure } from '@/components/web/live-avatar/live-bridge-error'
 import {
   MIC_SAMPLE_RATE,
   arrayBufferToBase64,
@@ -48,25 +49,39 @@ type BridgeMessage =
 function openSocket(url: string, signal: AbortSignal) {
   return new Promise<WebSocket>((resolve, reject) => {
     const socket = new WebSocket(url)
-    const fail = (reason: string) => {
+    const settle = () => {
       clearTimeout(timer)
       signal.removeEventListener('abort', onAbort)
       socket.onopen = socket.onerror = socket.onclose = null
-      if (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN) socket.close()
-      reject(new Error(reason))
     }
-    const onAbort = () => fail('Aborted')
-    const timer = setTimeout(() => fail('Live bridge connection timed out'), LIVE_BRIDGE_CONNECT_TIMEOUT_MS)
+    const fail = (error: Error) => {
+      settle()
+      if (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN) socket.close()
+      reject(error)
+    }
+    const onAbort = () => fail(new Error('Aborted'))
+    const timer = setTimeout(() => fail(new LiveBridgeError({ kind: 'timeout' })), LIVE_BRIDGE_CONNECT_TIMEOUT_MS)
     signal.addEventListener('abort', onAbort, { once: true })
     socket.onopen = () => {
-      clearTimeout(timer)
-      signal.removeEventListener('abort', onAbort)
-      socket.onopen = socket.onerror = socket.onclose = null
+      settle()
       resolve(socket)
     }
-    socket.onerror = () => fail('Live bridge connection failed')
-    socket.onclose = () => fail('Live bridge closed before opening')
+    // A rejected handshake fires `error` and then `close` (code 1006); wait for `close` to report its code.
+    socket.onerror = null
+    socket.onclose = (event) => fail(new LiveBridgeError({ kind: 'closed', closeCode: event.code || undefined }))
   })
+}
+
+/** Asks the server to repeat the handshake, since browsers hide the HTTP status of a rejected WebSocket upgrade. */
+async function diagnoseHandshake(fallback: LiveBridgeFailure): Promise<LiveBridgeFailure> {
+  try {
+    const response = await fetch('/api/live/diagnose', { method: 'POST', cache: 'no-store' })
+    if (!response.ok) return fallback
+    const result = (await response.json()) as LiveBridgeFailure | { ok: true }
+    return 'kind' in result ? result : fallback
+  } catch {
+    return fallback
+  }
 }
 
 function parseMessage(raw: unknown): BridgeMessage | null {
@@ -97,6 +112,9 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
       socket = await openSocket(url, bridge.signal)
     } catch (error) {
       player.close()
+      if (error instanceof LiveBridgeError && error.failure.kind === 'closed' && !bridge.signal.aborted) {
+        throw new LiveBridgeError(await diagnoseHandshake(error.failure))
+      }
       throw error
     }
 
@@ -148,10 +166,14 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
           break
       }
     }
-    socket.onclose = socket.onerror = () => {
+    let started = false
+    let dropped: LiveBridgeFailure | null = null
+    // `error` is always followed by `close`, which carries the code and reason the bridge sent.
+    socket.onclose = (event) => {
       if (closed) return
+      dropped = { kind: 'dropped', closeCode: event.code || undefined, reason: event.reason || undefined }
       close()
-      bridge.onDisconnect()
+      if (started) bridge.onDisconnect(dropped)
     }
 
     send({ type: 'setup', language: bridge.language, languageCode: bridge.languageCode })
@@ -169,8 +191,10 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
     if (closed || bridge.signal.aborted) {
       microphone?.stop()
       close()
+      if (dropped && !bridge.signal.aborted) throw new LiveBridgeError(dropped)
       throw new Error('Live session ended while starting')
     }
+    started = true
 
     const handle: LiveSessionHandle = {
       close,
