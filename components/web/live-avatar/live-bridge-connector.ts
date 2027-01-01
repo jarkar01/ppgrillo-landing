@@ -5,9 +5,10 @@ import { LiveBridgeError, type LiveBridgeFailure } from '@/components/web/live-a
 import {
   MIC_SAMPLE_RATE,
   arrayBufferToBase64,
+  acquirePcmPlayer,
   base64ToArrayBuffer,
-  createPcmPlayer,
   imageToJpegBase64,
+  setCloudVoiceActive,
   startMicrophone,
   type MicrophoneHandle,
 } from '@/components/web/live-avatar/live-media'
@@ -95,15 +96,33 @@ function parseMessage(raw: unknown): BridgeMessage | null {
   }
 }
 
+/** A dropped session is reopened this many times before the modal falls back to the local demo. */
+const MAX_RECONNECTS = 2
+const RECONNECT_DELAY_MS = 600
+
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
+  })
+
 export function createLiveBridgeConnector(url: string): LiveBackendConnector {
   return async (bridge) => {
-    // Created before the first await so browsers treat playback as part of the student's tap.
     let turnComplete = false
     let micActive = false
-    const player = createPcmPlayer({
+    const resting = () => (micActive ? 'listening' : 'idle')
+    // Acquired before the first await so browsers treat playback as part of the student's tap.
+    const player = acquirePcmPlayer({
       onLevel: bridge.setMouthLevel,
       onDrained: () => {
-        if (turnComplete) bridge.setAvatarState(micActive ? 'listening' : 'idle')
+        if (turnComplete) bridge.setAvatarState(resting())
       },
     })
 
@@ -117,32 +136,44 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
       }
       throw error
     }
+    setCloudVoiceActive(true)
 
     const send = (payload: object) => {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload))
     }
+    const sendSetup = () => send({ type: 'setup', language: bridge.language, languageCode: bridge.languageCode })
 
     let closed = false
+    let started = false
+    let dropped: LiveBridgeFailure | null = null
+    let reconnectsLeft = MAX_RECONNECTS
     let microphone: MicrophoneHandle | null = null
+
+    const detach = (target: WebSocket) => {
+      target.onmessage = target.onclose = target.onerror = null
+    }
 
     const close = () => {
       if (closed) return
       closed = true
       microphone?.stop()
       player.close()
-      socket.onmessage = socket.onclose = socket.onerror = null
+      setCloudVoiceActive(false)
+      detach(socket)
       send({ type: 'end' })
       socket.close()
     }
 
-    socket.onmessage = (event) => {
+    const handleMessage = (event: MessageEvent) => {
       const message = parseMessage(event.data)
       if (!message) return
       switch (message.type) {
         case 'ready':
-          bridge.setAvatarState(micActive ? 'listening' : 'idle')
+          reconnectsLeft = MAX_RECONNECTS
+          bridge.setAvatarState(resting())
           break
         case 'audio':
+          reconnectsLeft = MAX_RECONNECTS
           turnComplete = false
           bridge.setAvatarState('speaking')
           player.enqueue(base64ToArrayBuffer(message.data))
@@ -159,24 +190,65 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
           break
         case 'turn_complete':
           turnComplete = true
-          if (!player.isPlaying()) bridge.setAvatarState(micActive ? 'listening' : 'idle')
+          if (!player.isPlaying()) bridge.setAvatarState(resting())
           break
         case 'celebrate':
           bridge.setAvatarState('celebrate')
           break
       }
     }
-    let started = false
-    let dropped: LiveBridgeFailure | null = null
-    // `error` is always followed by `close`, which carries the code and reason the bridge sent.
-    socket.onclose = (event) => {
-      if (closed) return
-      dropped = { kind: 'dropped', closeCode: event.code || undefined, reason: event.reason || undefined }
+
+    /** Reopens the socket after a brief drop; only a drop that survives every retry ends the cloud session. */
+    async function recover(failure: LiveBridgeFailure) {
+      player.clear()
+      turnComplete = true
+      bridge.setAvatarState('thinking')
+      while (reconnectsLeft > 0) {
+        reconnectsLeft--
+        await wait(RECONNECT_DELAY_MS * (MAX_RECONNECTS - reconnectsLeft), bridge.signal)
+        if (closed || bridge.signal.aborted) return
+        try {
+          const next = await openSocket(url, bridge.signal)
+          if (closed || bridge.signal.aborted) {
+            next.close()
+            return
+          }
+          attach(next)
+          sendSetup()
+          return
+        } catch (error) {
+          if (bridge.signal.aborted) return
+          if (error instanceof LiveBridgeError) failure = error.failure
+        }
+      }
       close()
-      if (started) bridge.onDisconnect(dropped)
+      bridge.onDisconnect(failure)
     }
 
-    send({ type: 'setup', language: bridge.language, languageCode: bridge.languageCode })
+    function attach(next: WebSocket) {
+      socket = next
+      next.onmessage = handleMessage
+      // `error` is always followed by `close`, which carries the code and reason the bridge sent.
+      next.onerror = null
+      next.onclose = (event) => {
+        if (closed || socket !== next) return
+        detach(next)
+        const failure: LiveBridgeFailure = {
+          kind: 'dropped',
+          closeCode: event.code || undefined,
+          reason: event.reason || undefined,
+        }
+        if (!started) {
+          dropped = failure
+          close()
+          return
+        }
+        void recover(failure)
+      }
+    }
+
+    attach(socket)
+    sendSetup()
     bridge.setAvatarState('thinking')
 
     try {

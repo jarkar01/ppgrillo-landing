@@ -110,76 +110,134 @@ export type PcmPlayer = {
   close: () => void
 }
 
-/** Plays 24 kHz PCM16 output from Gemini Live and reports its amplitude for lip-sync. */
-export function createPcmPlayer({
-  sampleRate = SPEAKER_SAMPLE_RATE,
-  onLevel,
-  onDrained,
-}: {
-  sampleRate?: number
+type PlayerOwner = {
   onLevel?: (level: number | null) => void
   onDrained?: () => void
-} = {}): PcmPlayer {
+}
+
+type SharedOutput = {
+  context: AudioContext
+  analyser: AnalyserNode
+  levels: Float32Array<ArrayBuffer>
+  sources: Set<AudioBufferSourceNode>
+  nextStart: number
+  frame: number
+  owner: PlayerOwner | null
+}
+
+/** One AudioContext and one queue for the whole page, so only one PpGrillo voice can ever play. */
+let sharedOutput: SharedOutput | null = null
+let cloudVoiceActive = false
+
+function getSharedOutput(): SharedOutput {
+  if (sharedOutput && sharedOutput.context.state !== 'closed') return sharedOutput
   const AudioContextClass = getAudioContextClass()
   if (!AudioContextClass) throw new Error('Audio playback is not supported in this browser')
   const context = new AudioContextClass()
-  void context.resume().catch(() => undefined)
   const analyser = context.createAnalyser()
   analyser.fftSize = 512
   analyser.connect(context.destination)
-  const levels = new Float32Array(analyser.fftSize)
-  const sources = new Set<AudioBufferSourceNode>()
-  let nextStart = 0
-  let frame = 0
+  sharedOutput = {
+    context,
+    analyser,
+    levels: new Float32Array(analyser.fftSize),
+    sources: new Set(),
+    nextStart: 0,
+    frame: 0,
+    owner: null,
+  }
+  return sharedOutput
+}
+
+function stopMeter(output: SharedOutput) {
+  cancelAnimationFrame(output.frame)
+  output.frame = 0
+  output.owner?.onLevel?.(null)
+}
+
+function clearQueue(output: SharedOutput) {
+  output.sources.forEach((node) => {
+    node.onended = null
+    try {
+      node.stop()
+    } catch {}
+  })
+  output.sources.clear()
+  output.nextStart = 0
+  stopMeter(output)
+}
+
+function cancelBrowserSpeech() {
+  if (typeof window !== 'undefined') window.speechSynthesis?.cancel()
+}
+
+/** Stops every PpGrillo voice: the queued Gemini PCM audio and any browser text-to-speech. */
+export function stopAllLiveAudio() {
+  if (sharedOutput) clearQueue(sharedOutput)
+  cancelBrowserSpeech()
+}
+
+/** While the Cloud Run socket is open, browser text-to-speech stays off so Gemini is the only voice. */
+export function setCloudVoiceActive(active: boolean) {
+  cloudVoiceActive = active
+  if (active) cancelBrowserSpeech()
+}
+
+export function isCloudVoiceActive() {
+  return cloudVoiceActive
+}
+
+/**
+ * Takes over the shared 24 kHz PCM16 queue for Gemini Live output and reports its amplitude for
+ * lip-sync. Acquiring it stops whatever the previous owner was still playing.
+ */
+export function acquirePcmPlayer(owner: PlayerOwner = {}, sampleRate = SPEAKER_SAMPLE_RATE): PcmPlayer {
+  const output = getSharedOutput()
+  stopAllLiveAudio()
+  output.owner = owner
+  void output.context.resume().catch(() => undefined)
+  const owns = () => output.owner === owner
 
   function tick() {
-    analyser.getFloatTimeDomainData(levels)
-    onLevel?.(Math.min(1, rms(levels) * 5))
-    frame = requestAnimationFrame(tick)
-  }
-
-  function stopMeter() {
-    cancelAnimationFrame(frame)
-    frame = 0
-    onLevel?.(null)
+    if (!owns()) return
+    output.analyser.getFloatTimeDomainData(output.levels)
+    owner.onLevel?.(Math.min(1, rms(output.levels) * 5))
+    output.frame = requestAnimationFrame(tick)
   }
 
   return {
     enqueue(pcm16) {
+      if (!owns()) return
       const samples = new Int16Array(pcm16)
       if (samples.length === 0) return
+      const { context } = output
       const buffer = context.createBuffer(1, samples.length, sampleRate)
       const channel = buffer.getChannelData(0)
       for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 0x8000
       const node = context.createBufferSource()
       node.buffer = buffer
-      node.connect(analyser)
-      nextStart = Math.max(nextStart, context.currentTime + 0.05)
-      node.start(nextStart)
-      nextStart += buffer.duration
-      sources.add(node)
-      if (!frame) frame = requestAnimationFrame(tick)
+      node.connect(output.analyser)
+      output.nextStart = Math.max(output.nextStart, context.currentTime + 0.05)
+      node.start(output.nextStart)
+      output.nextStart += buffer.duration
+      output.sources.add(node)
+      if (!output.frame) output.frame = requestAnimationFrame(tick)
       node.onended = () => {
-        sources.delete(node)
-        if (sources.size === 0) {
-          stopMeter()
-          onDrained?.()
+        output.sources.delete(node)
+        if (output.sources.size === 0 && owns()) {
+          stopMeter(output)
+          owner.onDrained?.()
         }
       }
     },
     clear() {
-      sources.forEach((node) => {
-        node.onended = null
-        node.stop()
-      })
-      sources.clear()
-      nextStart = 0
-      stopMeter()
+      if (owns()) clearQueue(output)
     },
-    isPlaying: () => sources.size > 0,
+    isPlaying: () => owns() && output.sources.size > 0,
     close() {
-      this.clear()
-      void context.close().catch(() => undefined)
+      if (!owns()) return
+      clearQueue(output)
+      output.owner = null
     },
   }
 }
