@@ -26,6 +26,7 @@ import {
  *   { type: 'setup', language: 'es' | 'en', languageCode: 'es-US' | 'en-US' }
  *   { type: 'audio', mimeType: 'audio/pcm;rate=16000', data: <base64 PCM16> }
  *   { type: 'image', mimeType: 'image/jpeg', data: <base64> }
+ *   { type: 'frame', mimeType: 'image/jpeg', data: <base64> }   passive Live camera context (no turn)
  *   { type: 'text', text: string }
  *   { type: 'end' }
  *
@@ -187,6 +188,7 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
         case 'interrupted':
           player.clear()
           bridge.setAvatarState('listening')
+          bridge.onInterrupted?.()
           break
         case 'turn_complete':
           turnComplete = true
@@ -274,6 +276,10 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
       async sendImage(image) {
         bridge.setAvatarState('thinking')
         send({ type: 'image', ...(await imageToJpegBase64(image)) })
+      },
+      async sendFrame(frame) {
+        if (closed) return
+        send({ type: 'frame', ...(await imageToJpegBase64(frame, 768)) })
       },
       sendText(text) {
         bridge.setAvatarState('thinking')
