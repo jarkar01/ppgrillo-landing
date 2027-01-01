@@ -84,17 +84,6 @@ async function diagnoseHandshake(fallback: LiveBridgeFailure): Promise<LiveBridg
   }
 }
 
-/** Fetches a short-lived signed token and appends it as `?token=`; throws so the modal falls back to the demo. */
-async function withBridgeToken(url: string, signal: AbortSignal) {
-  const response = await fetch('/api/live/token', { method: 'POST', cache: 'no-store', signal })
-  if (!response.ok) throw new LiveBridgeError({ kind: 'token', status: response.status })
-  const { token } = (await response.json()) as { token?: unknown }
-  if (typeof token !== 'string' || !token) throw new LiveBridgeError({ kind: 'token', status: response.status })
-  const signedUrl = new URL(url)
-  signedUrl.searchParams.set('token', token)
-  return signedUrl.toString()
-}
-
 function parseMessage(raw: unknown): BridgeMessage | null {
   if (typeof raw !== 'string') return null
   try {
@@ -120,7 +109,7 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
 
     let socket: WebSocket
     try {
-      socket = await openSocket(await withBridgeToken(url, bridge.signal), bridge.signal)
+      socket = await openSocket(url, bridge.signal)
     } catch (error) {
       player.close()
       if (error instanceof LiveBridgeError && error.failure.kind === 'closed' && !bridge.signal.aborted) {
@@ -177,10 +166,14 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
           break
       }
     }
-    socket.onclose = socket.onerror = () => {
+    let started = false
+    let dropped: LiveBridgeFailure | null = null
+    // `error` is always followed by `close`, which carries the code and reason the bridge sent.
+    socket.onclose = (event) => {
       if (closed) return
+      dropped = { kind: 'dropped', closeCode: event.code || undefined, reason: event.reason || undefined }
       close()
-      bridge.onDisconnect()
+      if (started) bridge.onDisconnect(dropped)
     }
 
     send({ type: 'setup', language: bridge.language, languageCode: bridge.languageCode })
@@ -198,8 +191,10 @@ export function createLiveBridgeConnector(url: string): LiveBackendConnector {
     if (closed || bridge.signal.aborted) {
       microphone?.stop()
       close()
+      if (dropped && !bridge.signal.aborted) throw new LiveBridgeError(dropped)
       throw new Error('Live session ended while starting')
     }
+    started = true
 
     const handle: LiveSessionHandle = {
       close,

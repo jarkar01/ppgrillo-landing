@@ -174,8 +174,13 @@ function LiveAvatarBody({
       setMouthLevel: guard(setMouthLevel),
       setCaption: guard(setCaption),
       signal,
-      onDisconnect: () => {
-        if (session.current === current && !signal.aborted) void startDemo(current)
+      onDisconnect: (failure) => {
+        if (session.current !== current || signal.aborted) return
+        if (failure) {
+          console.warn('[live-avatar] Cloud Run session dropped, using local demo:', failure)
+          setFallbackReason(failure)
+        }
+        void startDemo(current)
       },
     }
   }

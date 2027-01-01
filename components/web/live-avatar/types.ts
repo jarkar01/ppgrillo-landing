@@ -21,8 +21,8 @@ export type LiveBackendBridge = {
   setMouthLevel: (level: number | null) => void
   /** Aborted when the student ends the session, switches language, or closes the modal. */
   signal: AbortSignal
-  /** Call when the backend drops mid-session; the modal falls back to the local demo. */
-  onDisconnect: () => void
+  /** Call when the backend drops mid-session; the modal falls back to the local demo and shows `failure`. */
+  onDisconnect: (failure?: import('@/components/web/live-avatar/live-bridge-error').LiveBridgeFailure) => void
   /** Optional tutor caption (transcript of what PpGrillo is saying). */
   setCaption: (text: string | null) => void
 }

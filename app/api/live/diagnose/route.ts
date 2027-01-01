@@ -3,7 +3,6 @@ import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import type { LiveBridgeFailure } from '@/components/web/live-avatar/live-bridge-error'
 import { LIVE_BRIDGE_CONNECT_TIMEOUT_MS, LIVE_BRIDGE_URL, isLiveBridgeUrl } from '@/lib/live-bridge-config'
-import { getLiveBridgeSecret, signLiveBridgeToken } from '@/lib/live-bridge-token'
 import { isSameOriginRequest } from '@/lib/same-origin'
 
 export const dynamic = 'force-dynamic'
@@ -65,12 +64,7 @@ export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return new Response(null, { status: 403, headers: noStore })
   if (!isLiveBridgeUrl(LIVE_BRIDGE_URL)) return new Response(null, { status: 404, headers: noStore })
 
-  const secret = getLiveBridgeSecret()
-  if (!secret) return Response.json({ kind: 'token', status: 503 } satisfies LiveBridgeFailure, { headers: noStore })
-
-  const target = new URL(LIVE_BRIDGE_URL)
-  target.searchParams.set('token', signLiveBridgeToken(secret, 'anonymous').token)
-  const result = await probeHandshake(target)
+  const result = await probeHandshake(new URL(LIVE_BRIDGE_URL))
   console.warn('[live-bridge] Handshake probe:', result)
   return Response.json(result, { headers: noStore })
 }
