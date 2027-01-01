@@ -138,17 +138,19 @@ export function PpGrilloLiveAvatarModal({
   onConnectLiveBackend,
   defaultLanguage = 'es',
   initialBalances,
+  initialTier = 'voice',
 }: {
   open: boolean
   onClose: () => void
   /** Cloud Run / Vertex AI Gemini Live connector. When absent or unreachable, the modal runs its local demo. */
   onConnectLiveBackend?: LiveBackendConnector
   defaultLanguage?: LiveLanguage
-  /** Plan balances for this user/session. Defaults to a fresh Voz / Animación month. */
+  /** Plan balances for this user/session. Defaults to a fresh month of `initialTier`. */
   initialBalances?: LiveBalances
+  initialTier?: LivePlanTier
 }) {
   const [language, setLanguage] = useState<LiveLanguage>(defaultLanguage)
-  const [balances, setBalances] = useState<LiveBalances>(() => initialBalances ?? freshBalances('voice'))
+  const [balances, setBalances] = useState<LiveBalances>(() => initialBalances ?? freshBalances(initialTier))
   const copy = COPY[language]
 
   return (

@@ -1,5 +1,5 @@
 /** Public Cloud Run bridge to Vertex AI Gemini Live. */
-export const DEFAULT_LIVE_BRIDGE_URL = 'wss://ppgrillo-live-396709438641.us-central1.run.app/live'
+export const DEFAULT_LIVE_BRIDGE_URL = 'wss://ppgrillo-live-76wjgbygva-uc.a.run.app/live'
 
 /**
  * WebSocket URL the live modal connects to. `NEXT_PUBLIC_LIVE_BRIDGE_URL` overrides the default without a code change.

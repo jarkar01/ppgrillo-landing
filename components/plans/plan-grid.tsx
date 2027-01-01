@@ -4,6 +4,7 @@ import { CheckoutButton } from '@/components/web/checkout-button'
 import { StartFreeButton } from '@/components/web/start-free'
 import { LIVE_ADDONS, LIVE_PLANS, LIVE_PLAN_ORDER, type LivePlanTier } from '@/lib/live-plans'
 import { WEB_APP_PATH } from '@/components/start-cta'
+import { liveModalHref } from '@/lib/live-deep-link'
 import { MEDIA_FALLBACK_NOTE } from '@/lib/plans'
 
 const FEATURES: Record<LivePlanTier, string[]> = {
@@ -39,7 +40,7 @@ function PlanCta({ tier }: { tier: LivePlanTier }) {
   }
   return (
     <Link
-      href={WEB_APP_PATH}
+      href={plan.id === 'live' || plan.id === 'voice' ? liveModalHref(plan.id) : WEB_APP_PATH}
       className={`flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-sm font-bold transition-colors ${
         plan.popular
           ? 'bg-[#25D366] text-white hover:bg-[#20bd5a]'
