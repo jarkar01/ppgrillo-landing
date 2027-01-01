@@ -5,7 +5,7 @@ import { Camera, Loader2, Mic, MicOff, SendHorizontal } from 'lucide-react'
 import { Modal } from '@/components/web/modal'
 import { PpGrilloAvatar } from '@/components/web/live-avatar/ppgrillo-avatar'
 import { startLocalDemoSession } from '@/components/web/live-avatar/local-demo-session'
-import { stopAllLiveAudio } from '@/components/web/live-avatar/live-media'
+import { releaseLiveAudioOutput, stopAllLiveAudio } from '@/components/web/live-avatar/live-media'
 import {
   LiveBridgeError,
   describeLiveBridgeFailure,
@@ -155,11 +155,13 @@ function LiveAvatarBody({
     const current = session.current
     session.current = null
     stopAllLiveAudio()
-    if (!current) return
-    current.controller.abort()
-    current.handle?.close()
-    resetAvatar()
-    setPhase('off')
+    if (current) {
+      current.controller.abort()
+      current.handle?.close()
+      resetAvatar()
+      setPhase('off')
+    }
+    releaseLiveAudioOutput()
   }
 
   function createBridge(current: ActiveSession): LiveBackendBridge {
@@ -314,7 +316,11 @@ function LiveAvatarBody({
       ) : null}
 
       <div className="flex flex-col items-center gap-2 rounded-3xl bg-emerald-50/70 px-4 pt-4 pb-5">
-        <PpGrilloAvatar state={avatarState} mouthLevel={mouthLevel} className="h-44 w-44 sm:h-52 sm:w-52" />
+        <PpGrilloAvatar
+          state={avatarState}
+          mouthLevel={mouthLevel}
+          mouthSource={cloud ? 'live' : 'simulated'}
+          className="h-44 w-44 sm:h-52 sm:w-52" />
         <p role="status" aria-live="polite" className="font-display text-base font-bold text-slate-800">
           {copy.status[avatarState]}
         </p>

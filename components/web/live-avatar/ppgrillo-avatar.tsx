@@ -2,6 +2,7 @@ import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import { Check, Ear, Sparkles, Volume2 } from 'lucide-react'
 import type { LiveAvatarState } from '@/components/web/live-avatar/types'
+import { PpGrilloFaceLayers, type MouthSource } from '@/components/web/live-avatar/ppgrillo-face-layers'
 import { cn } from '@/lib/utils'
 
 const GREEN = '#25D366'
@@ -30,11 +31,14 @@ const CRICKET_MOTION: Record<LiveAvatarState, string> = {
 export function PpGrilloAvatar({
   state,
   mouthLevel,
+  mouthSource = 'simulated',
   className,
 }: {
   state: LiveAvatarState
-  /** Live audio amplitude (0–1) from the backend. When absent, speaking uses a simulated bounce. */
+  /** Live audio amplitude (0–1) measured by the AnalyserNode on the Cloud Run voice. */
   mouthLevel?: number | null
+  /** `live` follows `mouthLevel` only; `simulated` (local demo) animates a speech rhythm. */
+  mouthSource?: MouthSource
   className?: string
 }) {
   const listening = state === 'listening'
@@ -42,19 +46,19 @@ export function PpGrilloAvatar({
   const speaking = state === 'speaking'
   const celebrating = state === 'celebrate'
   const level = typeof mouthLevel === 'number' ? Math.min(1, Math.max(0, mouthLevel)) : null
+  const liveVoice = speaking && mouthSource === 'live'
   const ringColor = RING_COLOR[state]
 
-  const cricketMotion: CSSProperties =
-    speaking && level !== null
-      ? {
-          transform: `translateY(${-level * 5}px) scale(${1 + level * 0.04}, ${1 - level * 0.03})`,
-          transition: 'transform 80ms linear',
-        }
-      : { animation: CRICKET_MOTION[state] }
+  const cricketMotion: CSSProperties = liveVoice
+    ? {
+        transform: `translateY(${-(level ?? 0) * 3}px) rotate(${(level ?? 0) * -1.5}deg)`,
+        transition: 'transform 90ms linear',
+      }
+    : { animation: CRICKET_MOTION[state] }
 
   const voiceHalo: CSSProperties | undefined = speaking
-    ? level !== null
-      ? { transform: `scale(${1 + level * 0.08})`, transition: 'transform 80ms linear' }
+    ? liveVoice
+      ? { transform: `scale(${1 + (level ?? 0) * 0.08})`, transition: 'transform 80ms linear' }
       : { animation: 'ppg-voice 0.9s ease-in-out infinite' }
     : undefined
 
@@ -94,6 +98,7 @@ export function PpGrilloAvatar({
             priority
             className="rounded-[1.6rem] object-contain"
           />
+          <PpGrilloFaceLayers state={state} mouthLevel={level} mouthSource={mouthSource} />
         </div>
 
         <StateBadge state={state} />
