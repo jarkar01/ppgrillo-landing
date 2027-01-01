@@ -9,6 +9,8 @@ const DEEP = '#128C7E'
 const RESTING = '#CBD5E1'
 const CONFETTI = ['#4285F4', '#EA4335', '#FBBC05', '#25D366', '#4285F4', '#EA4335']
 
+const FRAME_RADIUS = 'rounded-[2rem]'
+
 const RING_COLOR: Record<LiveAvatarState, string> = {
   idle: RESTING,
   listening: GREEN,
@@ -17,13 +19,21 @@ const RING_COLOR: Record<LiveAvatarState, string> = {
   celebrate: GREEN,
 }
 
+const CRICKET_MOTION: Record<LiveAvatarState, string> = {
+  idle: 'ppg-breathe 4.2s ease-in-out infinite',
+  listening: 'ppg-listen 2.6s ease-in-out infinite',
+  thinking: 'ppg-ponder 3.2s ease-in-out infinite',
+  speaking: 'ppg-speak 0.42s ease-in-out infinite',
+  celebrate: 'ppg-celebrate 1.1s ease-in-out infinite',
+}
+
 export function PpGrilloAvatar({
   state,
   mouthLevel,
   className,
 }: {
   state: LiveAvatarState
-  /** Live audio amplitude (0–1) from the backend. When absent, speaking uses a simulated pulse. */
+  /** Live audio amplitude (0–1) from the backend. When absent, speaking uses a simulated bounce. */
   mouthLevel?: number | null
   className?: string
 }) {
@@ -31,67 +41,58 @@ export function PpGrilloAvatar({
   const thinking = state === 'thinking'
   const speaking = state === 'speaking'
   const celebrating = state === 'celebrate'
-  const hasLiveLevel = typeof mouthLevel === 'number'
+  const level = typeof mouthLevel === 'number' ? Math.min(1, Math.max(0, mouthLevel)) : null
   const ringColor = RING_COLOR[state]
 
-  const speakingRing: CSSProperties | undefined = speaking
-    ? hasLiveLevel
-      ? { transform: `scale(${1 + Math.min(1, Math.max(0, mouthLevel ?? 0)) * 0.08})`, transition: 'transform 80ms linear' }
+  const cricketMotion: CSSProperties =
+    speaking && level !== null
+      ? {
+          transform: `translateY(${-level * 5}px) scale(${1 + level * 0.04}, ${1 - level * 0.03})`,
+          transition: 'transform 80ms linear',
+        }
+      : { animation: CRICKET_MOTION[state] }
+
+  const voiceHalo: CSSProperties | undefined = speaking
+    ? level !== null
+      ? { transform: `scale(${1 + level * 0.08})`, transition: 'transform 80ms linear' }
       : { animation: 'ppg-voice 0.9s ease-in-out infinite' }
     : undefined
 
   return (
-    <div
-      className={cn('ppg-avatar relative isolate', className)}
-      data-avatar-state={state}
-      aria-hidden="true"
-    >
+    <div className={cn('ppg-avatar relative isolate', className)} data-avatar-state={state} aria-hidden="true">
       <div
-        className="absolute inset-x-[18%] -bottom-1 h-3 rounded-full bg-foreground/10 blur-[2px]"
+        className="absolute inset-x-[22%] -bottom-1 h-3 rounded-full bg-foreground/10 blur-[2px]"
         style={celebrating ? { animation: 'ppg-shadow 1.1s ease-in-out infinite' } : undefined}
       />
 
       {listening ? (
         <>
-          <span className="absolute inset-0 rounded-full border-2" style={{ borderColor: GREEN, animation: 'ppg-halo 1.6s ease-out infinite' }} />
-          <span className="absolute inset-0 rounded-full border-2" style={{ borderColor: GREEN, animation: 'ppg-halo 1.6s ease-out 0.5s infinite' }} />
+          <span className={cn('absolute inset-0 border-2', FRAME_RADIUS)} style={{ borderColor: GREEN, animation: 'ppg-halo 1.6s ease-out infinite' }} />
+          <span className={cn('absolute inset-0 border-2', FRAME_RADIUS)} style={{ borderColor: GREEN, animation: 'ppg-halo 1.6s ease-out 0.5s infinite' }} />
         </>
       ) : null}
 
       {speaking ? (
-        <span
-          className="absolute -inset-1.5 rounded-full"
-          style={{ backgroundColor: GREEN, opacity: 0.18, ...speakingRing }}
-        />
+        <span className={cn('absolute -inset-1.5', FRAME_RADIUS)} style={{ backgroundColor: GREEN, opacity: 0.16, ...voiceHalo }} />
       ) : null}
 
-      {thinking ? (
-        <span
-          className="absolute -inset-1 rounded-full"
-          style={{
-            background: `conic-gradient(from 0deg, transparent 0deg, ${DEEP} 90deg, transparent 180deg)`,
-            mask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px))',
-            WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px))',
-            animation: 'ppg-spin 1.4s linear infinite',
-          }}
-        />
-      ) : null}
+      {thinking ? <span className={cn('ppg-orbit absolute -inset-1', FRAME_RADIUS)} style={{ ['--ppg-orbit-color' as string]: DEEP }} /> : null}
 
       <div
-        className="relative h-full w-full"
-        style={{ animation: celebrating ? 'ppg-jump 1.1s ease-in-out infinite' : 'ppg-float 4s ease-in-out infinite' }}
+        className={cn(
+          'relative h-full w-full border-2 bg-card/40 p-1 shadow-sm backdrop-blur-sm transition-colors duration-300',
+          FRAME_RADIUS,
+        )}
+        style={{ borderColor: `color-mix(in srgb, ${ringColor} 55%, transparent)` }}
       >
-        <div
-          className="relative h-full w-full overflow-hidden rounded-full border-4 bg-card shadow-sm transition-colors duration-300"
-          style={{ borderColor: ringColor }}
-        >
+        <div className="relative h-full w-full origin-bottom" style={cricketMotion}>
           <Image
             src="/images/ppgrillo-live-avatar.jpeg"
             alt=""
             fill
             sizes="(min-width: 640px) 208px, 176px"
             priority
-            className="object-cover"
+            className="rounded-[1.6rem] object-contain"
           />
         </div>
 
@@ -115,10 +116,10 @@ export function PpGrilloAvatar({
 
 function StateBadge({ state }: { state: LiveAvatarState }) {
   const base =
-    'absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-card shadow-sm transition-colors duration-300 sm:bottom-2 sm:right-2'
+    'absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-card shadow-sm transition-colors duration-300'
 
   if (state === 'idle') {
-    return <span className={cn(base, 'h-5 w-5 bg-muted sm:h-5 sm:w-5')} style={{ backgroundColor: RESTING }} />
+    return <span className={cn(base, '-bottom-1 -right-1 h-5 w-5')} style={{ backgroundColor: RESTING }} />
   }
 
   if (state === 'thinking') {

@@ -225,6 +225,44 @@
 @keyframes ppg-spin {
   to { transform: rotate(360deg); }
 }
+@keyframes ppg-listen {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  30%, 55% { transform: rotate(-5deg) translateX(-2px); }
+  75% { transform: rotate(-3deg) translateX(-1px); }
+}
+@keyframes ppg-ponder {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-5px) rotate(3deg); }
+  50% { transform: translateY(-7px) rotate(0deg); }
+  75% { transform: translateY(-5px) rotate(-3deg); }
+}
+@keyframes ppg-speak {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-3px) scale(1.02, 0.975); }
+  65% { transform: translateY(-1px) scale(1.01, 0.99); }
+}
+@keyframes ppg-celebrate {
+  0%, 50%, 80%, 100% { transform: translateY(0) rotate(0deg); }
+  20% { transform: translateY(-14px) rotate(-6deg); }
+  35% { transform: translateY(-16px) rotate(6deg); }
+  65% { transform: translateY(-6px) rotate(0deg); }
+}
+@property --ppg-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ppg-orbit-turn {
+  to { --ppg-angle: 360deg; }
+}
+.ppg-orbit {
+  padding: 3px;
+  background: conic-gradient(from var(--ppg-angle), transparent 0deg, var(--ppg-orbit-color) 90deg, transparent 180deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ppg-orbit-turn 1.6s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   svg[data-state] *,
   .ppg-avatar,
