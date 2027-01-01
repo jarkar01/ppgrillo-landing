@@ -1,6 +1,6 @@
 'use client'
 
-import { startMicrophone, type MicrophoneHandle } from '@/components/web/live-avatar/live-media'
+import { isCloudVoiceActive, startMicrophone, type MicrophoneHandle } from '@/components/web/live-avatar/live-media'
 import type { LiveBackendBridge, LiveLanguage, LiveSessionHandle } from '@/components/web/live-avatar/types'
 
 const REPLIES: Record<LiveLanguage, Record<'voice' | 'text' | 'image', string[]>> = {
@@ -68,6 +68,10 @@ export async function startLocalDemoSession(bridge: LiveBackendBridge): Promise<
   }
 
   function speak(text: string) {
+    if (closed || bridge.signal.aborted || isCloudVoiceActive()) {
+      busy = false
+      return
+    }
     bridge.setCaption(text)
     bridge.setAvatarState('speaking')
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
@@ -88,7 +92,7 @@ export async function startLocalDemoSession(bridge: LiveBackendBridge): Promise<
   }
 
   function respond(kind: 'voice' | 'text' | 'image') {
-    if (closed) return
+    if (closed || isCloudVoiceActive()) return
     busy = true
     heardSpeech = false
     bridge.setAvatarState('thinking')

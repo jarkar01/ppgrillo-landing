@@ -5,6 +5,7 @@ import { Camera, Loader2, Mic, MicOff, SendHorizontal } from 'lucide-react'
 import { Modal } from '@/components/web/modal'
 import { PpGrilloAvatar } from '@/components/web/live-avatar/ppgrillo-avatar'
 import { startLocalDemoSession } from '@/components/web/live-avatar/local-demo-session'
+import { stopAllLiveAudio } from '@/components/web/live-avatar/live-media'
 import {
   LiveBridgeError,
   describeLiveBridgeFailure,
@@ -153,6 +154,7 @@ function LiveAvatarBody({
   function disconnect() {
     const current = session.current
     session.current = null
+    stopAllLiveAudio()
     if (!current) return
     current.controller.abort()
     current.handle?.close()
@@ -176,10 +178,12 @@ function LiveAvatarBody({
       signal,
       onDisconnect: (failure) => {
         if (session.current !== current || signal.aborted) return
-        if (failure) {
-          console.warn('[live-avatar] Cloud Run session dropped, using local demo:', failure)
-          setFallbackReason(failure)
+        if (!failure) {
+          disconnect()
+          return
         }
+        console.warn('[live-avatar] Cloud Run session failed after reconnecting, using local demo:', failure)
+        setFallbackReason(failure)
         void startDemo(current)
       },
     }
@@ -207,6 +211,7 @@ function LiveAvatarBody({
 
   async function connect() {
     if (session.current) return
+    stopAllLiveAudio()
     const current: ActiveSession = { controller: new AbortController() }
     session.current = current
     setPhase('connecting')
