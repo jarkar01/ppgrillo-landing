@@ -92,9 +92,9 @@ export function buildTrialCompleteEmail(r: { studentName?: string; totalTasks: n
   const name = r.studentName || 'tu hijo(a)'
   const paragraphs = [
     `Hola, este es el reporte de avance de ${name} en PpGrillo.`,
-    `Completó sus ${r.totalTasks} tareas gratis razonando paso a paso con el método socrático: PpGrillo no le dio las respuestas, lo guió con preguntas hasta que llegó por su cuenta.`,
+    `Completó sus ${r.totalTasks} tareas de chat gratis de este mes razonando paso a paso con el método socrático: PpGrillo no le dio las respuestas, lo guió con preguntas hasta que llegó por su cuenta.`,
     ...(r.currentTask ? [`Último ejercicio trabajado: "${r.currentTask}".`] : []),
-    'Para seguir sin interrupciones, elige un plan en https://ppgrillo.io/app: Plan Estándar $39 MXN/mes (40 tareas e investigaciones) o Plan Familiar $119 MXN/mes (ilimitado, hasta 3 usuarios).',
+    'Las tareas gratis se renuevan el día 1. Para seguir hoy, entra a https://ppgrillo.io/app: recarga +20 tareas de chat por $39 MXN, Chat Plus $39 MXN/mes (40 tareas), Voz / Animación $169 MXN/mes o Live "Emma" $599 MXN/mes (20 tareas / máx. 100 min). Si se agotan los minutos de Voz o Live, el chat socrático sigue activo sin costo extra todo el mes.',
   ]
   return {
     subject: `Reporte de avance PpGrillo · ${name}`,

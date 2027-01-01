@@ -1,5 +1,5 @@
 import { firestoreContext } from '@/lib/parent-users'
-import { FAMILY_PRICE_MXN, FREE_LIFETIME_TASKS, STANDARD_MONTHLY_TASKS, STANDARD_PRICE_MXN } from '@/lib/plans'
+import { FAMILY_PRICE_MXN, FREE_MONTHLY_TASKS, STANDARD_MONTHLY_TASKS, STANDARD_PRICE_MXN } from '@/lib/plans'
 
 export type AdminPlan = 'free' | 'standard' | 'family'
 export type AdminStatus = 'trial' | 'trial_ended' | 'active'
@@ -88,10 +88,10 @@ function toRow(email: string, fields: RawFields): AdminUserRow {
     ...base,
     plan,
     planLabel: 'Gratuito',
-    tasksUsed: Math.min(trialUsed, FREE_LIFETIME_TASKS),
-    tasksLimit: FREE_LIFETIME_TASKS,
+    tasksUsed: Math.min(trialUsed, FREE_MONTHLY_TASKS),
+    tasksLimit: FREE_MONTHLY_TASKS,
     tasksScope: 'lifetime',
-    status: trialUsed >= FREE_LIFETIME_TASKS ? 'trial_ended' : 'trial',
+    status: trialUsed >= FREE_MONTHLY_TASKS ? 'trial_ended' : 'trial',
   }
 }
 
@@ -147,7 +147,7 @@ export async function recordTaskUsage(email: string, trialTasksUsed: number): Pr
               fields: {
                 parent_email: { stringValue: email },
                 last_task_at: { timestampValue: now },
-                trial_tasks_used: { integerValue: String(Math.min(trialTasksUsed, FREE_LIFETIME_TASKS)) },
+                trial_tasks_used: { integerValue: String(Math.min(trialTasksUsed, FREE_MONTHLY_TASKS)) },
               },
             },
             updateMask: { fieldPaths: ['parent_email', 'last_task_at', 'trial_tasks_used'] },

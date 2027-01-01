@@ -8,6 +8,8 @@ export type LocalStudent = {
   /** Parent email left to unlock the extra courtesy tasks. */
   trialEmail?: string
   tasksUsed: number
+  /** Month the free task count belongs to; a new month restarts the count. */
+  period?: string
   currentTask?: string
   lastActivityAt?: number
   exhausted?: boolean
@@ -25,13 +27,16 @@ function parse(raw: string | null): LocalStudent | null {
   try {
     const data = JSON.parse(raw) as Partial<LocalStudent>
     if (!data || typeof data !== 'object') return null
+    const period = typeof data.period === 'string' ? data.period : undefined
+    const samePeriod = period === new Date().toISOString().slice(0, 7)
     return {
       name: typeof data.name === 'string' ? data.name.trim() : '',
       trialEmail: typeof data.trialEmail === 'string' ? data.trialEmail : undefined,
-      tasksUsed: Number.isFinite(data.tasksUsed) ? Math.max(0, Number(data.tasksUsed)) : 0,
+      tasksUsed: samePeriod && Number.isFinite(data.tasksUsed) ? Math.max(0, Number(data.tasksUsed)) : 0,
+      period,
       currentTask: typeof data.currentTask === 'string' ? data.currentTask : undefined,
       lastActivityAt: typeof data.lastActivityAt === 'number' ? data.lastActivityAt : undefined,
-      exhausted: data.exhausted === true,
+      exhausted: samePeriod && data.exhausted === true,
       taskDone: data.taskDone === true,
     }
   } catch {

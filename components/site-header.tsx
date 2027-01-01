@@ -48,7 +48,7 @@ export function SiteHeader() {
             )}
           >
             <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            2 tareas gratis
+            20 tareas gratis
           </StartCta>
         </div>
       </div>

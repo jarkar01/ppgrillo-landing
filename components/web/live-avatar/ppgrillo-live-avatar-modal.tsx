@@ -541,11 +541,19 @@ function LiveAvatarBody({
             />
           ) : null}
         </div>
-        <p role="status" aria-live="polite" className="font-display text-base font-bold text-slate-800">
+        <p
+          role="status"
+          aria-live="polite"
+          className="min-h-6 text-center font-display text-base leading-6 font-bold text-balance text-slate-800"
+        >
           {copy.status[avatarState]}
         </p>
         {cameraStatus !== 'off' ? (
-          <p className="text-xs text-slate-500">
+          <p className="flex items-center gap-1.5 text-center text-xs leading-relaxed text-slate-500">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${cameraStatus === 'active' ? 'bg-[#25D366]' : 'bg-slate-300'}`}
+              aria-hidden="true"
+            />
             {cameraStatus === 'active' ? copy.camera.active : copy.camera.paused} · {copy.camera.noDisk}
           </p>
         ) : null}
@@ -638,8 +646,11 @@ function LiveAvatarBody({
         ) : null}
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-semibold text-slate-500">{copy.simulateLabel}</legend>
+      <fieldset className="min-w-0 border-t border-slate-100 pt-4">
+        <legend className="sr-only">{copy.simulateLabel}</legend>
+        <p className="mb-2 text-xs font-semibold text-slate-500" aria-hidden="true">
+          {copy.simulateLabel}
+        </p>
         <div className="flex flex-wrap gap-2">
           {LIVE_AVATAR_STATES.map((state) => (
             <button

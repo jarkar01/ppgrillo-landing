@@ -80,7 +80,7 @@ export default function ContactoPage() {
           <Card icon={HelpCircle} title="Dudas y soporte">
             <p>
               Atendemos dudas pedagógicas sobre el tutor socrático, gestión de suscripciones y
-              las 3 tareas de cortesía, métodos de pago (Mercado Pago) y solicitudes de derechos
+              las 20 tareas de chat gratis al mes, los planes y recargas, métodos de pago (Mercado Pago) y solicitudes de derechos
               ARCO y privacidad de menores. Incluye el mayor detalle posible para ayudarte mejor.
             </p>
           </Card>

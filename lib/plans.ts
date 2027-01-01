@@ -1,10 +1,18 @@
-export const FREE_LIFETIME_TASKS = 3
+export const FREE_MONTHLY_TASKS = 20
 
-// The first two courtesy tasks need no sign-up; a parent email unlocks the third one.
+// The first free tasks need no sign-up; a parent email unlocks the rest of the month.
 export const ANONYMOUS_FREE_TASKS = 2
-export const EMAIL_UNLOCK_TASKS = FREE_LIFETIME_TASKS - ANONYMOUS_FREE_TASKS
+export const EMAIL_UNLOCK_TASKS = FREE_MONTHLY_TASKS - ANONYMOUS_FREE_TASKS
 
-export const FREE_TRIAL_TAGLINE = 'Prueba 2 tareas gratis ahora • Sin registro ni tarjeta'
+export const FREE_TRIAL_TAGLINE = '20 tareas de chat gratis al mes • Sin tarjeta para empezar'
+
+/** Calendar month (UTC) used to reset the free monthly chat tasks, e.g. "2027-01". */
+export function currentTaskPeriod(now = new Date()) {
+  return now.toISOString().slice(0, 7)
+}
+
+export const MEDIA_FALLBACK_NOTE =
+  'Si se agotan los minutos de Voz o Live, tu hijo nunca se queda sin ayuda: el chat socrático sigue activo sin costo extra todo el mes.'
 
 // ~10 tareas o investigaciones por semana del ciclo escolar.
 export const STANDARD_MONTHLY_TASKS = 40
@@ -40,17 +48,16 @@ export function profileSavedMessage(profile: { name?: string; grade?: string }) 
 }
 
 export const LAST_FREE_TASK_NOTICE =
-  'Dato importante: esta es tu última tarea de cortesía. Para seguir aprendiendo después, escribe "planes".'
+  'Dato importante: esta es tu última tarea gratis del mes. Para seguir aprendiendo, escribe "planes".'
 
 function plansBreakdown() {
   return [
-    `*Plan Estándar — $${STANDARD_PRICE_MXN} MXN/mes*`,
-    `Hasta ${STANDARD_MONTHLY_TASKS} tareas e investigaciones al mes + reporte semanal de avance para papás por correo electrónico.`,
+    `*Chat Plus — $${STANDARD_PRICE_MXN} MXN/mes*`,
+    `${STANDARD_MONTHLY_TASKS} tareas de chat socrático al mes + reportes semanales para papás por correo electrónico.`,
     MERCADOPAGO_STANDARD_URL,
     '',
-    `*Plan Familiar / Ilimitado — $${FAMILY_PRICE_MXN} MXN/mes*`,
-    `Consultas ilimitadas para hasta ${FAMILY_MAX_USERS} usuarios en esta misma línea, con reporte semanal para papás por correo electrónico.`,
-    MERCADOPAGO_FAMILY_URL,
+    '*Voz / Animación — $169 MXN/mes* y *Live "Emma" — $599 MXN/mes*',
+    '20 tareas / máx. 100 min al mes de voz en vivo (y cámara en Live). Actívalos desde "Modo en vivo" en https://ppgrillo.io/app.',
   ].join('\n')
 }
 
@@ -63,11 +70,11 @@ export function plansMessage() {
 
 export function freeExhaustedPaywall() {
   return [
-    `Ya completaste tus ${FREE_LIFETIME_TASKS} tareas gratuitas (${FREE_LIFETIME_TASKS} ejercicios). ¡Qué gusto haber aprendido contigo!`,
-    'Para resolver este nuevo ejercicio y seguir aprendiendo, elige tu plan (pago seguro con Mercado Pago):',
+    `Ya completaste tus ${FREE_MONTHLY_TASKS} tareas de chat gratis de este mes. ¡Qué gusto haber aprendido contigo! Se renuevan el día 1.`,
+    'Para seguir hoy mismo (pago seguro con Mercado Pago):',
     [
-      `- Plan Estándar ($${STANDARD_PRICE_MXN} MXN/mes): ${MERCADOPAGO_STANDARD_URL}`,
-      `- Plan Familiar ($${FAMILY_PRICE_MXN} MXN/mes): ${MERCADOPAGO_FAMILY_URL}`,
+      `- Chat Plus ($${STANDARD_PRICE_MXN} MXN/mes, ${STANDARD_MONTHLY_TASKS} tareas): ${MERCADOPAGO_STANDARD_URL}`,
+      '- O recarga +20 tareas de chat por $39 MXN desde https://ppgrillo.io/app',
     ].join('\n'),
     'En cuanto se confirme tu pago, tu acceso se activa en esta misma conversación.',
   ].join('\n\n')
@@ -75,8 +82,7 @@ export function freeExhaustedPaywall() {
 
 export function standardLimitPaywall() {
   return [
-    `Llegaste a las ${STANDARD_MONTHLY_TASKS} tareas de tu Plan Estándar este mes. Se renuevan el día 1.`,
-    `Si necesitas más, el Plan Familiar ($${FAMILY_PRICE_MXN} MXN/mes) incluye tareas ilimitadas para hasta ${FAMILY_MAX_USERS} usuarios:`,
-    MERCADOPAGO_FAMILY_URL,
+    `Llegaste a las ${STANDARD_MONTHLY_TASKS} tareas de tu Chat Plus este mes. Se renuevan el día 1.`,
+    'Si necesitas más, recarga +20 tareas de chat por $19 MXN desde https://ppgrillo.io/app.',
   ].join('\n\n')
 }

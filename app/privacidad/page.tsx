@@ -91,7 +91,7 @@ export default function PrivacidadPage() {
           <Section icon={Database} title="1. Datos que recabamos">
             <p>
               <strong className="text-slate-800">Registro gratuito:</strong> Únicamente nombre y
-              apellido, para activar las 3 tareas de cortesía. No pedimos teléfono ni ningún otro
+              apellido, para activar las 20 tareas de chat gratis al mes. No pedimos teléfono ni ningún otro
               dato en este paso.
             </p>
             <p>

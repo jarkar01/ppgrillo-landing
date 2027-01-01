@@ -62,7 +62,7 @@ function buildActivationEmail(params: {
   period: string
   expiresAt: Date
 }): OutgoingEmail {
-  const planName = params.plan === 'family' ? 'Plan Familiar' : 'Plan Estándar'
+  const planName = params.plan === 'family' ? 'Plan Familiar' : 'Chat Plus'
   const periodName = params.period === 'quarterly' ? 'trimestral' : 'mensual'
   const until = params.expiresAt.toLocaleDateString('es-MX', {
     day: 'numeric',

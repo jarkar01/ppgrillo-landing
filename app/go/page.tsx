@@ -6,7 +6,7 @@ import { PARENT_SOCRATIC_DIALOGUE } from '@/lib/socratic-dialogue'
 export const metadata: Metadata = {
   title: 'PpGrillo · Empieza gratis',
   description:
-    'Tu hijo aprende a razonar paso a paso. Prueba 3 tareas gratis, sin tarjeta ni registro inicial.',
+    'Tu hijo aprende a razonar paso a paso. 20 tareas de chat gratis al mes • Sin tarjeta para empezar.',
 }
 
 export default function GoPage() {

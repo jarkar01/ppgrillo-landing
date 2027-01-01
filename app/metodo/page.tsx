@@ -155,7 +155,7 @@ export default async function MetodoPage({ searchParams }: { searchParams: Promi
           <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2.5 px-5 py-12 text-center">
             <StartFreeButton />
             <p className="text-sm font-medium text-pretty text-slate-500">
-              3 tareas gratis • Sin tarjeta ni registro inicial
+              20 tareas de chat gratis al mes • Sin tarjeta para empezar
             </p>
           </div>
         </main>
