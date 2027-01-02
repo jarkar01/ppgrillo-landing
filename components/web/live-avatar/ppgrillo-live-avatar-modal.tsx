@@ -52,6 +52,7 @@ import {
   openCheckout,
   startLiveCheckout,
 } from '@/lib/live-checkout-client'
+import { LIVE_BRIDGE_HOST } from '@/lib/live-bridge-config'
 
 const COPY = {
   es: {
@@ -71,7 +72,15 @@ const COPY = {
       speaking: 'Hablar',
       celebrate: 'Celebrar',
     },
-    mode: { demo: 'Modo demo local', cloud: 'Conectado a Cloud Run', connecting: 'Conectando…' },
+    mode: {
+      demo: 'Modo demo local',
+      cloud: 'Conectado a Cloud Run',
+      connecting: 'Conectando…',
+      ready: 'Cloud Run listo',
+    },
+    fallbackTitle: 'No se pudo usar Cloud Run, seguimos en modo demo local',
+    quickPlanLabel: 'Modo',
+    quickPlans: { voice: 'Voz', live: 'Live "Emma"' },
     languageLabel: 'Idioma',
     simulateLabel: 'Simular estado',
     start: 'Empezar a platicar',
@@ -102,7 +111,15 @@ const COPY = {
       speaking: 'Speak',
       celebrate: 'Celebrate',
     },
-    mode: { demo: 'Local demo mode', cloud: 'Connected to Cloud Run', connecting: 'Connecting…' },
+    mode: {
+      demo: 'Local demo mode',
+      cloud: 'Connected to Cloud Run',
+      connecting: 'Connecting…',
+      ready: 'Cloud Run ready',
+    },
+    fallbackTitle: 'Cloud Run was unavailable, running the local demo',
+    quickPlanLabel: 'Mode',
+    quickPlans: { voice: 'Voice', live: 'Live "Emma"' },
     languageLabel: 'Language',
     simulateLabel: 'Simulate state',
     start: 'Start talking',
@@ -450,7 +467,15 @@ function LiveAvatarBody({
   const live = phase === 'on'
   const busy = live || phase === 'connecting'
   const cloud = live && mode === 'cloud'
-  const modeLabel = phase === 'connecting' ? copy.mode.connecting : cloud ? copy.mode.cloud : copy.mode.demo
+  const demoFallback = !cloud && phase !== 'connecting' && (live || fallbackReason !== null)
+  const modeLabel =
+    phase === 'connecting'
+      ? copy.mode.connecting
+      : cloud
+        ? copy.mode.cloud
+        : demoFallback
+          ? copy.mode.demo
+          : copy.mode.ready
   const chatNotice = !busy && (tierMode === 'chat' ? 'chat_plan' : chatFallback ? 'fallback' : null)
 
   if (view === 'plans') {
@@ -490,7 +515,13 @@ function LiveAvatarBody({
         >
           <span
             className={`h-2 w-2 rounded-full ${
-              cloud ? 'animate-pulse bg-[#25D366]' : phase === 'connecting' ? 'animate-pulse bg-amber-400' : 'bg-slate-300'
+              cloud
+                ? 'animate-pulse bg-[#25D366]'
+                : phase === 'connecting'
+                  ? 'animate-pulse bg-amber-400'
+                  : demoFallback
+                    ? 'bg-amber-500'
+                    : 'bg-[#25D366]'
             }`}
             aria-hidden="true"
           />
@@ -514,9 +545,13 @@ function LiveAvatarBody({
       </div>
 
       {fallbackReason && !cloud && phase !== 'connecting' ? (
-        <p className="-mt-3 text-xs leading-relaxed text-slate-500">
-          {describeLiveBridgeFailure(fallbackReason, language)}
-        </p>
+        <div role="alert" className="-mt-2 flex flex-col gap-0.5 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed">
+          <p className="font-semibold text-amber-900">{copy.fallbackTitle}</p>
+          <p className="text-amber-800">
+            {describeLiveBridgeFailure(fallbackReason, language)}
+            <span className="text-amber-700/80"> · {LIVE_BRIDGE_HOST}</span>
+          </p>
+        </div>
       ) : null}
 
       <LiveBalanceBar
@@ -525,6 +560,27 @@ function LiveAvatarBody({
         onTopUp={() => openView('topup')}
         onPlans={() => openView('plans')}
       />
+
+      <div className="-mt-2 flex items-center gap-2">
+        <span className="text-xs font-semibold text-slate-500">{copy.quickPlanLabel}</span>
+        <div role="radiogroup" aria-label={copy.quickPlanLabel} className="flex rounded-full bg-slate-100 p-1">
+          {(['voice', 'live'] as const).map((tier) => (
+            <button
+              key={tier}
+              type="button"
+              role="radio"
+              aria-checked={balances.plan_tier === tier}
+              disabled={checkoutPending !== null}
+              onClick={() => balances.plan_tier !== tier && choosePlan(tier)}
+              className="h-8 rounded-full px-3 text-xs font-bold text-slate-600 transition-colors disabled:opacity-60 aria-checked:bg-white aria-checked:text-[#128C7E] aria-checked:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+            >
+              {copy.quickPlans[tier]}
+              <span className="ml-1 font-medium text-slate-400">${LIVE_PLANS[tier].priceMxn}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {checkoutError ? <p className="-mt-3 text-xs text-red-600">{checkoutError}</p> : null}
 
       <div className="flex flex-col items-center gap-2 rounded-3xl bg-emerald-50/70 px-4 pt-4 pb-5">
         <div className="relative">
