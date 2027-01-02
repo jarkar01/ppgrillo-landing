@@ -5,7 +5,7 @@ import { ActivatedInstall } from '@/components/web/activated-install'
 import type { PaidPlanId } from '@/lib/plans'
 
 const PLAN_NAMES: Record<PaidPlanId, string> = {
-  standard: 'Plan Estándar',
+  standard: 'Chat Plus',
   family: 'Plan Familiar',
 }
 

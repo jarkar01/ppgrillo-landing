@@ -13,7 +13,7 @@ export default function EstudiantesPage() {
       <main className="min-h-svh bg-background">
         <CampaignLanding
           headline="Tu tutor 24/7, sin descargar nada."
-          subhead="Sube foto de tu tarea al chat web y sal de la duda. Prueba 3 tareas gratis, sin tarjeta ni registro inicial."
+          subhead="Sube foto de tu tarea al chat web y sal de la duda. 20 tareas de chat gratis al mes • Sin tarjeta para empezar."
           chat={[
             { from: 'student', text: 'Me trabé en este, ¿me ayudas?', withPhoto: true },
             { from: 'tutor', text: '¡Claro! Antes de despejar la x, ¿qué número está estorbando de su lado?' },

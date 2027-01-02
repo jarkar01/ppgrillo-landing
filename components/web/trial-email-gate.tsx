@@ -65,10 +65,10 @@ export function TrialEmailGate() {
         </span>
         <div className="flex flex-col gap-1">
           <h2 id={`${id}-title`} className="font-display text-lg font-bold text-balance text-slate-900">
-            ¡Vas muy bien! Activa tu tercera tarea gratis
+            ¡Vas muy bien! Sigue con tus 20 tareas gratis del mes
           </h2>
           <p className="text-sm leading-relaxed text-pretty text-slate-700">
-            Ingresa el correo electrónico de mamá o papá para activar tu última tarea de cortesía sin costo y
+            Ingresa el correo electrónico de mamá o papá para seguir con las tareas de chat gratis de este mes y
             enviarte el reporte de avance de tu hijo. Tu progreso se conserva.
           </p>
         </div>

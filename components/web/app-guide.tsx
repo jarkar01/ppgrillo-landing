@@ -5,14 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Camera, CheckCircle2, MessageCircleQuestion, ShieldCheck, Sparkles } from 'lucide-react'
 import { BrandIdentity } from '@/components/brand-identity'
-import {
-  FAMILY_MAX_USERS,
-  FAMILY_PRICE_MXN,
-  FREE_LIFETIME_TASKS,
-  STANDARD_MONTHLY_TASKS,
-  STANDARD_PRICE_MXN,
-  STANDARD_QUARTERLY_PRICE_MXN,
-} from '@/lib/plans'
+import { LIVE_ADDONS, LIVE_PLANS, LIVE_PLAN_ORDER } from '@/lib/live-plans'
+import { FREE_MONTHLY_TASKS } from '@/lib/plans'
 
 const CHAT_PATH = '/app'
 
@@ -30,7 +24,7 @@ const SECTIONS = [
   {
     icon: CheckCircle2,
     title: 'Qué cuenta como una tarea',
-    body: `Cada ejercicio que terminas cuenta como 1 tarea, sin importar cuántos mensajes uses. Tienes ${FREE_LIFETIME_TASKS} tareas gratis para probarlo.`,
+    body: `Cada ejercicio que terminas cuenta como 1 tarea, sin importar cuántos mensajes uses. Tienes ${FREE_MONTHLY_TASKS} tareas de chat gratis al mes, sin tarjeta.`,
   },
   {
     icon: ShieldCheck,
@@ -39,20 +33,16 @@ const SECTIONS = [
   },
 ] as const
 
-const PLANS = [
-  {
-    name: 'Plan Estándar',
-    price: `$${STANDARD_PRICE_MXN} MXN/mes`,
-    note: `o $${STANDARD_QUARTERLY_PRICE_MXN} MXN por 3 meses`,
-    body: `Hasta ${STANDARD_MONTHLY_TASKS} tareas al mes y reporte semanal de avance para papás por correo.`,
-  },
-  {
-    name: 'Plan Familiar',
-    price: `$${FAMILY_PRICE_MXN} MXN/mes`,
-    note: `hasta ${FAMILY_MAX_USERS} alumnos`,
-    body: 'Tareas ilimitadas para toda la familia, con reporte semanal por correo para cada alumno.',
-  },
-] as const
+const PLANS = LIVE_PLAN_ORDER.map((tier) => {
+  const plan = LIVE_PLANS[tier]
+  const addon = LIVE_ADDONS[plan.addon]
+  return {
+    name: plan.name,
+    price: `$${plan.priceMxn} MXN/mes`,
+    note: `Recarga: ${addon.label} por $${addon.priceMxn} MXN`,
+    body: `${plan.summary} ${plan.exhausted}`,
+  }
+})
 
 const returnButtonClass =
   'flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#25D366] font-bold text-white transition-colors hover:bg-[#20bd5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128C7E]'
@@ -114,7 +104,7 @@ export function AppGuide() {
               </h2>
             </div>
             <p className="text-sm leading-relaxed text-pretty text-slate-600">
-              Cuando se acaben tus {FREE_LIFETIME_TASKS} tareas gratis, el chat te mostrará estas opciones para seguir
+              Cuando se acaben tus {FREE_MONTHLY_TASKS} tareas gratis, el chat te mostrará estas opciones para seguir
               estudiando. No tienes que hacer nada antes.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">

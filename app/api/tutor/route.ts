@@ -12,7 +12,13 @@ import { recordTaskUsage } from '@/lib/admin-users'
 import { readParentSession, readTrialSession } from '@/lib/parent-session'
 import { lightenHistory } from '@/components/app/compress-image'
 import { classifyMessage, type MessageKind } from '@/lib/exercise-classifier'
-import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_LIFETIME_TASKS, TASK_IDLE_RESET_HOURS } from '@/lib/plans'
+import {
+  ANONYMOUS_FREE_TASKS,
+  EMAIL_UNLOCK_TASKS,
+  FREE_MONTHLY_TASKS,
+  TASK_IDLE_RESET_HOURS,
+  currentTaskPeriod,
+} from '@/lib/plans'
 import { sanitizeAttribution, toEntryMode } from '@/lib/attribution'
 import { recordAnonymousTrial, recordFunnelEvent } from '@/lib/trial-users'
 import { buildTrialCompleteEmail, sendReportEmail } from '@/lib/email-reports'
@@ -144,11 +150,11 @@ function streamStatic(text: string, metadata: TutorMetadata): Response {
 
 function limitReachedReply(name: string) {
   const first = name.split(' ')[0]
-  return `¡Qué gusto haber aprendido contigo, ${first}! Ya usaste tus ${FREE_LIFETIME_TASKS} tareas de cortesía. Para resolver este nuevo ejercicio y seguir aprendiendo, elige un plan aquí abajo.`
+  return `¡Qué gusto haber aprendido contigo, ${first}! Ya usaste tus ${FREE_MONTHLY_TASKS} tareas de chat gratis de este mes (se renuevan el día 1). Para seguir hoy, elige un plan o una recarga aquí abajo.`
 }
 
 function emailGateReply() {
-  return `¡Vas muy bien! Ya terminaste ${ANONYMOUS_FREE_TASKS} tareas. Para empezar tu tercera tarea gratis, pide a mamá o papá que escriba su correo aquí abajo: así se guarda tu avance y se ${EMAIL_UNLOCK_TASKS === 1 ? 'activa tu última tarea de cortesía' : `activan ${EMAIL_UNLOCK_TASKS} tareas más gratis`}.`
+  return `¡Vas muy bien! Ya terminaste ${ANONYMOUS_FREE_TASKS} tareas. Para seguir con tus ${FREE_MONTHLY_TASKS} tareas gratis del mes, pide a mamá o papá que escriba su correo aquí abajo: así se guarda tu avance y se activan ${EMAIL_UNLOCK_TASKS} tareas más.`
 }
 
 export async function POST(req: Request) {
@@ -168,7 +174,10 @@ export async function POST(req: Request) {
   const userAgent = req.headers.get('user-agent')
 
   const name = typeof state?.name === 'string' ? state.name.trim().slice(0, 60) : ''
-  let tasksUsed = Number.isFinite(state?.tasksUsed) ? Math.max(0, Math.floor(Number(state?.tasksUsed))) : 0
+  const period = currentTaskPeriod()
+  const samePeriod = state?.period === undefined || state.period === period
+  let tasksUsed =
+    samePeriod && Number.isFinite(state?.tasksUsed) ? Math.max(0, Math.floor(Number(state?.tasksUsed))) : 0
   const lastActivityAt = typeof state?.lastActivityAt === 'number' ? state.lastActivityAt : undefined
   const storedTask = typeof state?.currentTask === 'string' ? state.currentTask.slice(0, MAX_EXERCISE_CHARS) : undefined
 
@@ -196,7 +205,7 @@ export async function POST(req: Request) {
 
   // Paid access is validated server-side against the parent record in Firestore (by parent_email).
   let subscribed = false
-  if (tasksUsed >= FREE_LIFETIME_TASKS) {
+  if (tasksUsed >= FREE_MONTHLY_TASKS) {
     const { parentEmail, subscription } = await getCurrentSubscription()
     if (subscription === 'error') {
       // Never lock out a family that already linked a parent email because Firestore is briefly down.
@@ -208,14 +217,14 @@ export async function POST(req: Request) {
   }
 
   // The last free exercise may be finished; only a new exercise (or a finished last one) is blocked.
-  if (!subscribed && tasksUsed >= FREE_LIFETIME_TASKS && (kind === 'new' || state?.exhausted === true)) {
+  if (!subscribed && tasksUsed >= FREE_MONTHLY_TASKS && (kind === 'new' || state?.exhausted === true)) {
     return streamStatic(limitReachedReply(name || 'amigo'), { tasksUsed, limitReached: true })
   }
 
   const emailOnFile = (await readParentSession()) ?? (await readTrialSession())
 
   // The first courtesy task is anonymous; the next ones need a parent email on file.
-  if (!subscribed && kind === 'new' && tasksUsed >= ANONYMOUS_FREE_TASKS && tasksUsed < FREE_LIFETIME_TASKS && !emailOnFile) {
+  if (!subscribed && kind === 'new' && tasksUsed >= ANONYMOUS_FREE_TASKS && tasksUsed < FREE_MONTHLY_TASKS && !emailOnFile) {
     return streamStatic(emailGateReply(), { tasksUsed, limitReached: false, needsEmail: true })
   }
 
@@ -238,6 +247,7 @@ export async function POST(req: Request) {
     subscribed,
     currentTask,
     lastActivityAt: kind === 'other' ? lastActivityAt : now,
+    period,
   }
   const student = name || 'el alumno'
   const level = grade?.trim() || 'K-12 (pregúntale su grado si no lo sabes)'
@@ -295,7 +305,7 @@ export async function POST(req: Request) {
   }
 
   // Finishing the last courtesy task sends the parent the progress report.
-  if (!subscribed && emailOnFile && tasksUsed >= FREE_LIFETIME_TASKS) {
+  if (!subscribed && emailOnFile && tasksUsed >= FREE_MONTHLY_TASKS) {
     const reportTo = emailOnFile
     const reportTask = currentTask
     after(async () => {
@@ -303,7 +313,7 @@ export async function POST(req: Request) {
       if (!text.includes(TASK_COMPLETE_MARKER)) return
       const sent = await sendReportEmail(
         reportTo,
-        buildTrialCompleteEmail({ studentName: name || undefined, totalTasks: FREE_LIFETIME_TASKS, currentTask: reportTask }),
+        buildTrialCompleteEmail({ studentName: name || undefined, totalTasks: FREE_MONTHLY_TASKS, currentTask: reportTask }),
       ).catch((error: unknown) => {
         console.error('[tutor] Trial report email failed:', error)
         return null

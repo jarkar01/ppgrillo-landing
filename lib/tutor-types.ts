@@ -8,11 +8,14 @@ export type TutorMetadata = {
   subscribed?: boolean
   currentTask?: string
   lastActivityAt?: number
+  /** Month the free task count belongs to (see `currentTaskPeriod`). */
+  period?: string
 }
 
 export type TutorStudentState = {
   name: string
   tasksUsed: number
+  period?: string
   currentTask?: string
   lastActivityAt?: number
   exhausted?: boolean

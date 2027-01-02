@@ -41,7 +41,7 @@ export function StudentHero() {
               )}
             >
               <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Prueba 3 tareas gratis
+              Empieza con 20 tareas gratis
             </StartCta>
             <a
               href="#saber-mas"

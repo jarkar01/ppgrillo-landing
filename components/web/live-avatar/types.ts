@@ -25,6 +25,8 @@ export type LiveBackendBridge = {
   onDisconnect: (failure?: import('@/components/web/live-avatar/live-bridge-error').LiveBridgeFailure) => void
   /** Optional tutor caption (transcript of what PpGrillo is saying). */
   setCaption: (text: string | null) => void
+  /** The student barged in: queued audio was dropped; the UI pauses passive camera frames. */
+  onInterrupted?: () => void
 }
 
 /** Live session controls returned by a connector (WebSocket bridge or the local demo). */
@@ -33,6 +35,8 @@ export type LiveSessionHandle = {
   /** Whether the microphone is streaming. When false, the student can still type or send a photo. */
   microphone: boolean
   sendImage: (image: Blob) => void | Promise<void>
+  /** Passive Live camera frame: context only, never starts a tutor turn by itself. */
+  sendFrame?: (frame: Blob) => void | Promise<void>
   sendText: (text: string) => void
 }
 

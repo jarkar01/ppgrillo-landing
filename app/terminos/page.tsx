@@ -5,7 +5,7 @@ import { FileText, GraduationCap, ShieldAlert, CreditCard, Scale } from 'lucide-
 export const metadata: Metadata = {
   title: 'Términos y Condiciones · PpGrillo',
   description:
-    'Términos y Condiciones de Uso de PpGrillo (Arka Universidad Digital S.A. de C.V.): naturaleza del servicio, uso aceptable, suscripción, tareas de cortesía y limitación de responsabilidad.',
+    'Términos y Condiciones de Uso de PpGrillo (Arka Universidad Digital S.A. de C.V.): naturaleza del servicio, uso aceptable, suscripción, tareas gratis, recargas y limitación de responsabilidad.',
 }
 
 function Brand() {
@@ -92,18 +92,25 @@ export default function TerminosPage() {
             </p>
           </Section>
 
-          <Section icon={CreditCard} title="3. Suscripción, Tareas de Cortesía y Cancelación">
+          <Section icon={CreditCard} title="3. Suscripción, Tareas Gratis, Recargas y Cancelación">
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                Cada usuario nuevo recibe 3 tareas de cortesía de por vida, sin necesidad de tarjeta.
+                El plan <strong className="text-slate-800">Gratis</strong> incluye 20 tareas de chat
+                socrático al mes, sin necesidad de tarjeta; se renuevan cada mes.
               </li>
               <li>
-                Al agotarlas, el servicio continúa mediante suscripción mensual recurrente:{' '}
-                <strong className="text-slate-800">Plan Estándar de $39.00 MXN</strong> (hasta 40
-                tareas e investigaciones al mes) o{' '}
-                <strong className="text-slate-800">Plan Familiar de $119.00 MXN</strong> (consultas
-                ilimitadas para hasta 3 usuarios en una misma cuenta familiar), gestionadas a través de la pasarela
-                de pagos de Mercado Pago.
+                Planes de suscripción mensual recurrente:{' '}
+                <strong className="text-slate-800">Chat Plus de $39.00 MXN</strong> (40 tareas de chat al
+                mes),{' '}
+                <strong className="text-slate-800">Voz / Animación de $169.00 MXN</strong> (20 tareas / máx.
+                100 min de voz al mes) y{' '}
+                <strong className="text-slate-800">Live &quot;Emma&quot; de $599.00 MXN</strong> (20 tareas /
+                máx. 100 min de Live al mes), gestionados a través de la pasarela de pagos de Mercado Pago.
+              </li>
+              <li>
+                Recargas opcionales de pago único: +20 tareas de chat por $39.00 MXN (Gratis) o $19.00 MXN (Chat
+                Plus); +10 tareas / 50 min de voz por $89.00 MXN; +10 tareas / 50 min de Live por $299.00 MXN.
+                Si se agotan los minutos de Voz o Live, el chat socrático sigue activo sin costo extra todo el mes.
               </li>
               <li>
                 El usuario puede cancelar la domiciliación en cualquier momento desde su cuenta de

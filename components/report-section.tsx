@@ -19,8 +19,8 @@ export function ReportSection() {
           <div className="mt-7 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
             <p className="text-sm text-slate-300">
-              Incluido en el <strong className="text-white">Plan Estándar</strong> y en el Plan
-              Familiar.
+              Incluido en <strong className="text-white">Chat Plus</strong>, Voz / Animación y Live
+              &quot;Emma&quot;.
             </p>
           </div>
         </div>

@@ -118,7 +118,7 @@ export function GuidedDemo() {
 
       <p className="mx-4 mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-pretty text-slate-700">
         <strong className="font-semibold text-slate-900">Ejemplo de práctica, 4.º a 6.º de primaria (NEM).</strong>{' '}
-        No usa tus 3 tareas de cortesía. Así guía PpGrillo: con preguntas, sin dar la respuesta.
+        No usa tus tareas del mes. Así guía PpGrillo: con preguntas, sin dar la respuesta.
       </p>
 
       <section aria-label="Conversación de ejemplo" aria-live="polite" className="flex flex-1 flex-col gap-3 px-4 py-5">

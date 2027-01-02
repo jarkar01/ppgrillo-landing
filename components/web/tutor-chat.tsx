@@ -28,7 +28,7 @@ import { compressImage } from '@/components/app/compress-image'
 import { readAttribution } from '@/lib/attribution'
 import { trackLiveAvatarOpened, trackPaywallViewed } from '@/lib/funnel-client'
 import { readLocalStudent, updateLocalStudent } from '@/lib/local-student'
-import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_LIFETIME_TASKS } from '@/lib/plans'
+import { ANONYMOUS_FREE_TASKS, EMAIL_UNLOCK_TASKS, FREE_MONTHLY_TASKS } from '@/lib/plans'
 import {
   TASK_COMPLETE_MARKER,
   stripTaskMarker,
@@ -36,35 +36,20 @@ import {
   type TutorStudentState,
 } from '@/lib/tutor-types'
 
-function TaskMeter({ used, anonymous }: { used: number; anonymous: boolean }) {
-  const left = Math.max(0, FREE_LIFETIME_TASKS - used)
-  const anonymousLeft = Math.max(0, ANONYMOUS_FREE_TASKS - used)
-  const label = anonymous
-    ? `${anonymousLeft} ${anonymousLeft === 1 ? 'tarea gratis' : 'tareas gratis'} sin registro y ${EMAIL_UNLOCK_TASKS} extra al registrar el correo de mamá o papá`
-    : `Te quedan ${left} de ${FREE_LIFETIME_TASKS} tareas gratis`
+function TaskMeter({ used }: { used: number }) {
+  const left = Math.max(0, FREE_MONTHLY_TASKS - used)
+  const percent = Math.round((left / FREE_MONTHLY_TASKS) * 100)
   return (
-    <div className="flex items-center gap-2" role="status" aria-label={label}>
-      <div className="flex gap-1" aria-hidden="true">
-        {Array.from({ length: FREE_LIFETIME_TASKS }, (_, i) => {
-          const pendingEmail = anonymous && i >= ANONYMOUS_FREE_TASKS
-          const style = pendingEmail
-            ? 'border border-dashed border-[#25D366] bg-emerald-50'
-            : i < used
-              ? 'bg-slate-200'
-              : 'bg-[#25D366]'
-          return <span key={i} className={`h-2 w-5 rounded-full ${style}`} />
-        })}
+    <div
+      className="flex items-center gap-2"
+      role="status"
+      aria-label={`Te quedan ${left} de ${FREE_MONTHLY_TASKS} tareas de chat gratis este mes`}
+    >
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+        <div className="h-full rounded-full bg-[#25D366]" style={{ width: `${percent}%` }} />
       </div>
       <span className="text-xs font-semibold text-slate-600" aria-hidden="true">
-        {anonymous ? (
-          <>
-            {anonymousLeft} sin registro <span className="font-normal text-slate-500">· +{EMAIL_UNLOCK_TASKS} con correo</span>
-          </>
-        ) : (
-          <>
-            {left} {left === 1 ? 'tarea gratis' : 'tareas gratis'}
-          </>
-        )}
+        {left}/{FREE_MONTHLY_TASKS} <span className="font-normal text-slate-500">tareas gratis del mes</span>
       </span>
     </div>
   )
@@ -116,9 +101,10 @@ export function TutorChat({
         return
       }
       const closed = messageText(message).includes(TASK_COMPLETE_MARKER)
-      const finishedLastFree = !meta.subscribed && meta.tasksUsed >= FREE_LIFETIME_TASKS && closed
+      const finishedLastFree = !meta.subscribed && meta.tasksUsed >= FREE_MONTHLY_TASKS && closed
       updateLocalStudent({
         tasksUsed: meta.tasksUsed,
+        period: meta.period,
         currentTask: meta.currentTask,
         lastActivityAt: meta.lastActivityAt,
         exhausted: finishedLastFree || undefined,
@@ -136,8 +122,8 @@ export function TutorChat({
   const hello = firstName ? `¡Hola, ${firstName}!` : '¡Hola!'
 
   const lastHasMarker = lastAssistant !== undefined && messageText(lastAssistant).includes(TASK_COMPLETE_MARKER)
-  const finishedLastFree = tasksUsed >= FREE_LIFETIME_TASKS && lastHasMarker
-  const exhaustedOnLoad = initialExhausted || (messages.length === 0 && initialTasksUsed >= FREE_LIFETIME_TASKS)
+  const finishedLastFree = tasksUsed >= FREE_MONTHLY_TASKS && lastHasMarker
+  const exhaustedOnLoad = initialExhausted || (messages.length === 0 && initialTasksUsed >= FREE_MONTHLY_TASKS)
   const subscription = useSubscription()
   const subscribed = subscription.active || lastMeta?.subscribed === true
   const plan = subscription.subscription?.plan
@@ -149,7 +135,7 @@ export function TutorChat({
   // The server counts a task when it starts; the meter counts it once it is finished,
   // so it reaches 0 at the exact moment the chat locks.
   const taskInProgress = !locked && Boolean(lastMeta?.currentTask) && !lastHasMarker
-  const tasksCompleted = locked ? FREE_LIFETIME_TASKS : Math.max(0, tasksUsed - (taskInProgress ? 1 : 0))
+  const tasksCompleted = locked ? FREE_MONTHLY_TASKS : Math.max(0, tasksUsed - (taskInProgress ? 1 : 0))
   // After the anonymous courtesy tasks, a parent email unlocks the remaining one.
   const anonymous = !trialEmail && !subscribed && !paidDevice
   // Only after the tutor has actually replied in this visit, so a fresh /app is always open for Task #1.
@@ -232,7 +218,7 @@ export function TutorChat({
           {subscribed || paidDevice ? (
             <PlanBadge plan={plan ?? subscription.paidPlan} />
           ) : showFreeTrial ? (
-            <TaskMeter used={meterUsed} anonymous={anonymous} />
+            <TaskMeter used={tasksCompleted} />
           ) : null}
         </div>
         <div className="flex items-center gap-2">
@@ -284,11 +270,7 @@ export function TutorChat({
         {messages.length === 0 && !inputLocked && showFreeTrial ? (
           <div className="flex flex-col gap-2 rounded-2xl bg-emerald-50 p-4 text-left">
             <p className="font-display text-lg font-bold text-balance text-slate-900">
-              {anonymous && tasksUsed < ANONYMOUS_FREE_TASKS
-                ? ANONYMOUS_FREE_TASKS - tasksUsed === 1
-                  ? '¡Hola! Te queda 1 tarea gratis sin registro y la 3.ª con el correo de mamá o papá (para recibir también el reporte de avance).'
-                  : '¡Hola! Tienes 3 tareas gratis: 2 sin registro ahora y la 3.ª con el correo de mamá o papá (para recibir también el reporte de avance).'
-                : `${hello} Tienes ${Math.max(0, FREE_LIFETIME_TASKS - tasksCompleted)} tareas de cortesía.`}
+              {`${hello} Tienes ${Math.max(0, FREE_MONTHLY_TASKS - tasksCompleted)} de ${FREE_MONTHLY_TASKS} tareas de chat gratis este mes.`}
             </p>
             <p className="text-sm leading-relaxed text-pretty text-slate-700">
               Escribe tu ejercicio o súbele una foto de la libreta. Te guío con preguntas paso a paso para que

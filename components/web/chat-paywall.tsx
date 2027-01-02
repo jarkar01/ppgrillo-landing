@@ -4,12 +4,10 @@ import { Lock } from 'lucide-react'
 import { CheckoutButton } from '@/components/web/checkout-button'
 import { EmailLogin } from '@/components/web/email-login'
 import {
-  FAMILY_MAX_USERS,
-  FAMILY_PRICE_MXN,
-  FREE_LIFETIME_TASKS,
+  FREE_MONTHLY_TASKS,
+  MEDIA_FALLBACK_NOTE,
   STANDARD_MONTHLY_TASKS,
   STANDARD_PRICE_MXN,
-  STANDARD_QUARTERLY_PRICE_MXN,
   type BillingPeriod,
   type PaidPlanId,
 } from '@/lib/plans'
@@ -28,27 +26,11 @@ const OPTIONS: PaywallOption[] = [
   {
     plan: 'standard',
     period: 'monthly',
-    name: 'Plan Estándar Mensual',
+    name: 'Chat Plus',
     price: `$${STANDARD_PRICE_MXN} MXN/mes`,
-    detail: `Hasta ${STANDARD_MONTHLY_TASKS} tareas al mes y reporte semanal para padres por correo electrónico.`,
+    detail: `${STANDARD_MONTHLY_TASKS} tareas de chat socrático al mes + reportes semanales para papás. Recarga: +20 tareas por $19 MXN.`,
     bestFor: 'Ideal si hay tarea casi todos los días.',
     featured: true,
-  },
-  {
-    plan: 'standard',
-    period: 'quarterly',
-    name: 'Plan Estándar Trimestral',
-    price: `$${STANDARD_QUARTERLY_PRICE_MXN} MXN/trimestre`,
-    detail: `Los mismos beneficios del Plan Estándar, cubiertos por tres meses en un solo pago.`,
-    bestFor: 'Ideal para todo el ciclo y pagar una sola vez.',
-  },
-  {
-    plan: 'family',
-    period: 'monthly',
-    name: 'Plan Familiar',
-    price: `$${FAMILY_PRICE_MXN} MXN/mes`,
-    detail: `Tareas ilimitadas para hasta ${FAMILY_MAX_USERS} usuarios y reporte semanal por correo electrónico.`,
-    bestFor: 'Ideal si hay dos o más hijos en casa.',
   },
 ]
 
@@ -65,10 +47,11 @@ export function ChatPaywall({ firstName }: { firstName: string }) {
           Tareas gratis agotadas
         </span>
         <h2 id="paywall-title" className="font-display text-xl font-bold text-balance text-slate-900">
-          {firstName}, ya usaste tus {FREE_LIFETIME_TASKS} tareas de cortesía
+          {firstName}, ya usaste tus {FREE_MONTHLY_TASKS} tareas de chat gratis de este mes
         </h2>
         <p className="text-sm leading-relaxed text-pretty text-slate-600">
-          Elige un plan para seguir resolviendo tareas paso a paso con PpGrillo. El pago es seguro con Mercado Pago.
+          Se renuevan el día 1. Para seguir hoy, recarga +20 tareas por $39 MXN o pásate a Chat Plus. Voz / Animación
+          ($169) y Live &quot;Emma&quot; ($599) se activan desde PpGrillo en vivo. {MEDIA_FALLBACK_NOTE}
         </p>
       </div>
 

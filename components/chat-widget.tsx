@@ -27,7 +27,7 @@ const FAQS: Faq[] = [
     id: 'gratis',
     question: '¿Qué incluye la versión gratuita y los planes?',
     answer:
-      'La Versión Gratuita ($0 MXN) incluye 3 tareas de cortesía de por vida, sin tarjeta. El Plan Estándar ($39 MXN al mes) incluye 40 tareas e investigaciones al mes y un reporte semanal de avance para los papás por correo. El Plan Familiar ($119 MXN al mes) da consultas ilimitadas para hasta 3 usuarios en una misma cuenta familiar. Pagos seguros con Mercado Pago.',
+      'Gratis ($0 MXN/mes): 20 tareas de chat socrático al mes, sin tarjeta (recarga +20 por $39). Chat Plus ($39 MXN/mes): 40 tareas de chat + reportes semanales (recarga +20 por $19). Voz / Animación ($169 MXN/mes): 20 tareas / máx. 100 min de voz con avatar (recarga +10 tareas / 50 min por $89). Live "Emma" ($599 MXN/mes): 20 tareas / máx. 100 min con cámara continua (recarga +10 tareas / 50 min por $299). Si se agotan los minutos de Voz o Live, el chat socrático sigue activo sin costo extra. Pagos seguros con Mercado Pago.',
   },
   {
     id: 'pago',
@@ -158,7 +158,7 @@ export function ChatWidget({ liftOnMobile = false }: { liftOnMobile?: boolean })
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30 transition hover:brightness-95"
           >
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            Prueba 3 tareas gratis
+            Empieza con 20 tareas gratis
           </Link>
         </div>
       </div>

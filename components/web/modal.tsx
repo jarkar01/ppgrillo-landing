@@ -36,7 +36,7 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-white p-0 text-left shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-3xl border-0 bg-white p-0 text-left shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col gap-5 p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">

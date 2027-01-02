@@ -29,8 +29,8 @@ const features = [
   {
     icon: Gauge,
     color: '#EA4335',
-    title: 'Prueba 3 tareas gratis',
-    body: 'Las primeras 2 sin registro ni tarjeta; la tercera con el correo de mamá o papá. Después, Plan Estándar ($39 MXN/mes) o Familiar ilimitado ($119 MXN/mes).',
+    title: '20 tareas de chat gratis al mes',
+    body: 'Sin tarjeta para empezar. Si quieres más: Chat Plus ($39 MXN/mes), Voz / Animación ($169) o Live "Emma" ($599), con recargas cuando las necesites.',
   },
   {
     icon: BarChart3,

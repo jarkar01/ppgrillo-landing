@@ -1,5 +1,6 @@
 import { fetchPayment, verifyWebhookSignature } from '@/lib/mercadopago'
 import { activateFromPayment } from '@/lib/payment-activation'
+import { LIVE_ORDER_REFERENCE_PREFIX } from '@/lib/live-plans'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -33,6 +34,15 @@ export async function POST(request: Request) {
   // The notification only carries the id; status and amount always come from the Mercado Pago API.
   const payment = await fetchPayment(dataId)
   if (!payment) return new Response('Payment lookup failed', { status: 502 })
+
+  // Live plan / top-up orders must never activate a legacy Estándar/Familiar plan via the payer email.
+  if (payment.external_reference?.startsWith(LIVE_ORDER_REFERENCE_PREFIX)) {
+    console.info('[mp-webhook] Live order payment received; credit pending server ledger', {
+      id: payment.id,
+      status: payment.status,
+    })
+    return Response.json({ ignored: true, reason: 'live_order' })
+  }
 
   const result = await activateFromPayment(payment)
   if (result.status === 'error') {

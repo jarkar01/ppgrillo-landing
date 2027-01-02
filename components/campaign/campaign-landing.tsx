@@ -30,7 +30,7 @@ export function CampaignLanding({
   footerHref,
   footerLabel,
   ctaLabel = "Empezar gratis",
-  ctaNote = "3 tareas gratis • Sin tarjeta ni registro inicial",
+  ctaNote = "20 tareas de chat gratis al mes • Sin tarjeta para empezar",
   compact = false,
 }: CampaignLandingProps) {
   const isAnchor = footerHref.startsWith("#");
